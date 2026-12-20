@@ -12,6 +12,7 @@ This is the private-beta site: plain HTML, CSS and JavaScript, served by GitHub 
 | `map.html` | The map: place names, address grid toggle, pins for puzzle caches, unlocked Photohunt squares |
 | `cache.html?id=PS-04` | One cache: Photohunt hint ladder (or puzzle checker), log rules, Report button |
 | `points.html` | Points balance, rules and history (beta: kept in the browser) |
+| `settings.html` | Units switch, site version and the change log (update it with every merge) |
 | `hide.html` | Hide a cache in four steps. Beta: shows what it would send |
 | `log.html` | Log a find. Beta: shows what it would send |
 | `help.html` | Player help: how it works, cache types, addresses, logging, PS5 photo tips, house rules |
