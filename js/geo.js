@@ -33,21 +33,6 @@
       key: `${AW[c]} ${BW[r]}${d ? ' ' + d : ''}`.toLowerCase()};
   }
 
-  // ---- 1 km lettered grid squares, land area only (A-N west to east, 1-18 north to south).
-  const GX = -10000, GY = 9500, GS = 1000, COLS = 14, ROWS = 18, LET = 'ABCDEFGHIJKLMN';
-  function grid(x, y) {
-    const c = Math.floor((x - GX) / GS), r = Math.floor((GY - y) / GS);
-    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
-    return `${LET[c]}-${r + 1}`;
-  }
-  function parseGrid(s) {
-    const m = String(s).trim().toUpperCase().match(/^([A-N])\s*-?\s*(\d{1,2})$/);
-    if (!m) return null;
-    const c = LET.indexOf(m[1]), r = +m[2] - 1;
-    if (r < 0 || r >= ROWS) return null;
-    return {x: GX + (c + .5) * GS, y: GY - (r + .5) * GS};
-  }
-
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   // The search circle is drawn around a point that is nudged away from the real spot,
@@ -59,7 +44,20 @@
     return {x: c.x + Math.cos(ang) * c.radius * k, y: c.y + Math.sin(ang) * c.radius * k};
   }
 
-  window.PS_GEO = {Z0, address, parseAddress, grid, parseGrid, dist, fuzz, AW, BW, GX, GY, GS, COLS, ROWS, LET,
+  // ---- units: miles/feet (default, like the game's own map) or metric. Saved per player in this browser. ----
+  const UKEY = 'ps-units';
+  const units = () => { try { return localStorage.getItem(UKEY) === 'metric' ? 'metric' : 'imperial'; } catch (e) { return 'imperial'; } };
+  const setUnits = u => { try { localStorage.setItem(UKEY, u === 'metric' ? 'metric' : 'imperial'); } catch (e) {} };
+  // A distance in game metres, written in the player's units.
+  function len(m) {
+    if (units() === 'metric') return m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m';
+    const ft = m * 3.28084;
+    if (ft < 1000) return (ft < 100 ? Math.round(ft) : Math.round(ft / 10) * 10) + ' ft';
+    const mi = ft / 5280;
+    return mi.toFixed(mi < 10 ? 1 : 0) + ' mi';
+  }
+
+  window.PS_GEO = {Z0, address, parseAddress, dist, fuzz, AW, BW, AX, AY, units, setUnits, len,
     toLL: (x, y) => L.latLng(-(16384 - y) / Z0, (x + 16384) / Z0),
     fromLL: ll => ({x: ll.lng * Z0 - 16384, y: 16384 + ll.lat * Z0})};
 })();
