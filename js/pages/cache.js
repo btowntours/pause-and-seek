@@ -106,7 +106,7 @@
     <p style="font-size:17px">${esc(c.clue)}</p>
     ${mystery ? `<div class="card"><label for="ans">Your answer (a Leonida address)</label><div class="row"><input type="text" id="ans" placeholder="Adjective Noun 00" autocomplete="off"><button class="btn" id="chk">Check</button></div><p class="res" id="res" aria-live="polite"></p></div>` : ''}
     <h3 style="margin-top:22px">Hint</h3>
-    ${c.hint ? `<div class="enc" id="hint">${esc(PS.rot13(c.hint))}</div><button class="btn ghost" id="dec" style="margin-top:8px">Decode hint</button><p class="note">Hints are ROT13, like on geocaching.com, so you can't read them by accident.</p>` : '<p class="meta">No hint for this one.</p>'}
+    ${c.hint ? `<div class="enc" id="hint">${esc(PS.rot13(c.hint))}</div><button class="btn ghost" id="dec" style="margin-top:8px">Decode hint</button><p class="note">Hints are scrambled so you can't read them by accident.</p>` : '<p class="meta">No hint for this one.</p>'}
     <p class="note">${esc(c.note)}</p>
     <h3 style="margin-top:22px">Where it is</h3><div class="mini" id="mini" aria-label="Map"></div>`;
     mini = PS.makeMap('mini');

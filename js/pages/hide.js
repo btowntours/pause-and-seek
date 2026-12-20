@@ -42,7 +42,7 @@
     }).catch(() => {});
     const n = PS.nearest(pin, all);
     const okSp = !n || n.d >= cfg.spacingMetres;
-    $('nearby').innerHTML = n ? `${okSp ? '<span class="ok">✓ Spacing OK.</span>' : '<span class="no">✗ Too close.</span>'} Nearest cache is <b>${esc(n.c.name)}</b>, ${PS.fmtM(n.d)} away. Caches need 0.1 mile (${cfg.spacingMetres} m) between them, same as geocaching.`
+    $('nearby').innerHTML = n ? `${okSp ? '<span class="ok">✓ Spacing OK.</span>' : '<span class="no">✗ Too close.</span>'} Nearest cache is <b>${esc(n.c.name)}</b>, ${PS.fmtM(n.d)} away. Caches need 0.1 mile (${cfg.spacingMetres} m) between them.`
       : 'No other caches yet.';
   }
   pinmap.on('click', e => setPin(G.fromLL(e.latlng)));

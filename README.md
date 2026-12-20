@@ -1,6 +1,6 @@
 # Pause & Seek
 
-**Caching Leonida Style.** A geocaching-style photo scavenger hunt inside the GTA VI map. Players hide caches by photographing a spot in the game; finders track it down and log it with a proof photo.
+**Caching Leonida Style.** A photo scavenger hunt inside the GTA VI map. Players hide caches by photographing a spot in the game; finders track it down and log it with a proof photo.
 
 This is the private-beta site: plain HTML, CSS and JavaScript, served by GitHub Pages. No build step.
 
