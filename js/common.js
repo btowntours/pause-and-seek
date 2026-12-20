@@ -1,0 +1,79 @@
+// Shared pieces for every page: header, footer, cache types, map setup, small helpers.
+(function () {
+  const G = window.PS_GEO;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const rot13 = s => s.replace(/[a-z]/gi, c => { const b = c <= 'Z' ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - b + 13) % 26 + b); });
+
+  const TYPES = {
+    Traditional: {c: '#2e9e5b', k: 'T', d: 'One spot, one photo clue. Go there and match the photo.'},
+    Multi: {c: '#f08a24', k: 'M', d: 'Several stages. Each spot gives you the clue to the next.'},
+    Mystery: {c: '#2f6fd6', k: '?', d: 'Solve a puzzle from signs, stores or radio to get the real spot.'},
+    Virtual: {c: '#0f8f8f', k: 'V', d: 'A landmark worth seeing. Answer a question only someone there would know.'},
+    Letterbox: {c: '#9a6b2f', k: 'L', d: 'Start at a landmark and follow walking directions to the spot.'},
+    'Dress Code': {c: '#d43f8d', k: 'D', d: 'Find a certain in-game outfit first, then take your photo at the spot wearing it.'}
+  };
+  const typeOf = t => TYPES[t] || {c: '#8a8f93', k: '•', d: ''};
+
+  // ---- header and footer ----
+  const NAV = [['index.html', 'Map'], ['hide.html', 'Hide a cache'], ['log.html', 'Log a find'], ['help.html', 'Player help'], ['review.html', 'Reviewers']];
+  function chrome() {
+    const here = location.pathname.split('/').pop() || 'index.html';
+    const top = document.createElement('div');
+    top.innerHTML = `<div class="beta">Private beta. Hide and Log forms show what they would send; nothing is saved yet.</div>
+<header class="top"><a class="logo" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#ff5c4d" stroke-width="3" stroke-dasharray="5 4"/><path d="M17 7c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12c0-4-3-7-7-7z" fill="#f2dcae"/><circle cx="17" cy="14" r="3" fill="#0f3a42"/></svg><span>Pause &amp; Seek<small>Caching Leonida Style</small></span></a>
+<nav aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${h === here || (here === 'cache.html' && h === 'index.html') ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></header>`;
+    document.body.prepend(...top.children);
+    if (!document.body.classList.contains('full')) {
+      const f = document.createElement('footer');
+      f.className = 'foot';
+      f.innerHTML = `Fan project, not affiliated with or endorsed by Rockstar Games. Map tiles from <a href="https://map.gtadb.org">gtadb.org</a> (CC BY 4.0). <a href="credits.html">Credits</a> · <a href="help.html">Player help</a>`;
+      document.body.append(f);
+    }
+  }
+
+  // ---- maps ----
+  function makeMap(el, opts = {}) {
+    const map = L.map(el, {crs: L.CRS.Simple, minZoom: -1, maxZoom: 8, zoomSnap: .5, ...opts});
+    map.attributionControl?.setPrefix(false);
+    L.tileLayer('tiles/{z}/{x}_{y}.jpg', {tileSize: 1024, minZoom: -1, maxZoom: 8, minNativeZoom: 0, maxNativeZoom: 5, noWrap: true,
+      errorTileUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQn7ABAAJhAXAiq59lAAAAAElFTkSuQmCC',
+      bounds: L.latLngBounds(G.toLL(-16384, -16384), G.toLL(16384, 16384)),
+      attribution: '<a href="https://map.gtadb.org">gtadb.org</a> (CC BY 4.0)'}).addTo(map);
+    return map;
+  }
+  function pinIcon(c, label) {
+    const t = typeOf(c.type), grey = c.status === 'needs-location';
+    return L.divIcon({className: '', iconSize: [30, 30], iconAnchor: [15, 38], popupAnchor: [0, -36],
+      html: `<div class="pin" style="background:${grey ? '#8a8f93' : t.c}"><span>${esc(label ?? (grey ? '?' : t.k))}</span></div>`});
+  }
+  function circleFor(c, map) {
+    if (!c.radius) return null;
+    const f = G.fuzz(c), t = typeOf(c.type), grey = c.status === 'needs-location';
+    return L.circle(G.toLL(f.x, f.y), {radius: c.radius / G.Z0, color: grey ? '#8a8f93' : t.c, weight: 2, fillOpacity: .12,
+      dashArray: grey || c.tags.includes('Approximate spot') ? '6 6' : null, interactive: false}).addTo(map);
+  }
+  // Where a pin goes: the circle's centre for caches with a circle, the posted point otherwise.
+  const shown = c => c.radius ? G.fuzz(c) : {x: c.x, y: c.y};
+
+  const dots = v => `<span class="dots" aria-hidden="true">${Array.from({length: 5}, (_, i) => `<i class="${v >= i + 1 ? 'f' : v > i ? 'h' : ''}"></i>`).join('')}</span>`;
+
+  // ---- Mystery answers: the page keeps a SHA-256 of the answer, never the answer itself ----
+  async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  async function checkAnswer(c, text) {
+    const a = G.parseAddress(text);
+    if (!a || !a.full) return {ok: false, msg: 'Type a full address, like Sweaty Gator 47.'};
+    return (await sha(a.key)) === c.answerHash ? {ok: true, x: a.x, y: a.y, msg: 'Correct! The final spot is now on the map.'} : {ok: false, msg: 'Not quite. Check your digits and try again.'};
+  }
+
+  // nearest other cache (real spots), for spacing checks. A Mystery's posted point isn't a real spot, so it's skipped.
+  function nearest(p, caches, skipId) {
+    let best = null;
+    for (const c of caches) { if (c.id === skipId || c.type === 'Mystery') continue; const d = G.dist(p, c); if (!best || d < best.d) best = {c, d}; }
+    return best;
+  }
+
+  window.PS = {$, esc, rot13, TYPES, typeOf, chrome, makeMap, pinIcon, circleFor, shown, dots, checkAnswer, nearest,
+    fmtM: m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m'};
+  document.addEventListener('DOMContentLoaded', chrome);
+})();
