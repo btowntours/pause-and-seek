@@ -17,7 +17,7 @@ window.PS_CONFIG = {
   // and saves logs, hides, reports, points and photos. Leave empty to keep the forms in preview mode:
   // they show what would be sent and send nothing.
   // Sheet: https://docs.google.com/spreadsheets/d/1PeFec1d0bRGq3RHRz1xXFgWUootGqqBYo-WK4d4PBsQ/edit
-  submitUrl: '',
+  submitUrl: 'https://script.google.com/macros/s/AKfycby5Ukft-1ZaVczhfvT6gEDw9SwqBMzz9nmHm-XL0kQEBfhi0Xw5KSzLJJGMUxg6hDtl/exec',
 
   // Hidden word game. Each Monday a new Florida-flavored word is hidden somewhere on the site.
   // Players who type it into a log get bonus points, once per week.
@@ -38,6 +38,6 @@ window.PS_CONFIG = {
 
   // Site version, shown small in the top banner. Bump it with every merge to main, and add a line to the change log in settings.html.
   // While in beta, keep beta: true so it shows as "v0.3 B".
-  version: '0.6',
+  version: '0.7',
   beta: true
 };
