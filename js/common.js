@@ -22,7 +22,7 @@
   function chrome() {
     const here = location.pathname.split('/').pop() || 'index.html';
     const top = document.createElement('div');
-    top.innerHTML = `<div class="beta">Private beta. Hide and Log forms show what they would send; nothing is saved yet.</div>
+    top.innerHTML = `<div class="beta">Private beta. Hide and Log forms show what they would send; nothing is saved yet. <a class="ver" href="settings.html#changes" title="Site version: see what changed">v${esc(String(window.PS_CONFIG?.version || '?'))}${window.PS_CONFIG?.beta ? ' B' : ''}</a></div>
 <header class="top"><a class="logo" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#ff5c4d" stroke-width="3" stroke-dasharray="5 4"/><path d="M17 7c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12c0-4-3-7-7-7z" fill="#f2dcae"/><circle cx="17" cy="14" r="3" fill="#0f3a42"/></svg><span>Pause &amp; Seek<small>Caching Leonida Style</small></span></a>
 <nav aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${h === here || (here === 'cache.html' && h === 'index.html') ? ' aria-current="page"' : ''}>${t}</a>`).join('')}<a href="points.html" class="score"${here === 'points.html' ? ' aria-current="page"' : ''} title="Your points"><span aria-hidden="true">★</span> <b id="ps-score">${PS_POINTS.balance()}</b> pts</a></nav></header>`;
     document.body.prepend(...top.children);
@@ -30,7 +30,7 @@
     if (!document.body.classList.contains('full')) {
       const f = document.createElement('footer');
       f.className = 'foot';
-      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a> · <button type="button" class="linkbtn" id="unitsbtn">${G.units() === 'metric' ? 'Units: metric. Switch to miles/feet' : 'Units: miles/feet. Switch to metric'}</button>`;
+      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a> · <a href="settings.html">Settings</a>`;
       document.body.append(f);
     }
   }
