@@ -43,7 +43,6 @@
      <h3>To log this cache</h3>
      <ol class="walk">
       <li>Proof photo: <b>${esc(c.logCondition || 'your character at the spot, holding their phone')}</b></li>
-      <li>This week's log word, typed in with your log.</li>
       <li>No story spoilers in your photo or your words.</li>
      </ol>
      <p style="margin:10px 0 0"><a class="btn" href="log.html?id=${encodeURIComponent(c.id)}">${P.hasFound(c.id) ? '★ You found this' : 'Log a find'}</a></p>
