@@ -76,7 +76,24 @@
     return best;
   }
 
-  window.PS = {CREDIT, $, esc, rot13, TYPES, typeOf, chrome, makeMap, pinIcon, circleFor, shown, dots, checkAnswer, nearest,
+  // ---- hidden word game: the week's word sits somewhere on the site, small and findable ----
+  function hiddenWord() { const h = window.PS_CONFIG?.hiddenWord; return h && h.code ? rot13(h.code).toUpperCase() : ''; }
+  function placeWord() {
+    const h = window.PS_CONFIG?.hiddenWord, w = hiddenWord();
+    if (!w || !h.spot) return;
+    const [page, query] = h.spot.page.split('?'), here = location.pathname.split('/').pop() || 'index.html';
+    if (page !== here) return;
+    if (query) { const want = new URLSearchParams(query), have = new URLSearchParams(location.search); for (const [k, v] of want) if (have.get(k) !== v) return; }
+    let tries = 0;
+    (function put() { // some spots are drawn after data loads, so try for a few seconds
+      const el = document.querySelector(h.spot.selector);
+      if (el) { if (!document.querySelector('.hw')) el.insertAdjacentHTML(h.spot.how || 'beforeend', `<span class="hw" title="You found this week's hidden word!">${esc(w)}</span>`); }
+      else if (tries++ < 20) setTimeout(put, 250);
+    })();
+  }
+  document.addEventListener('DOMContentLoaded', placeWord);
+
+  window.PS = {CREDIT, hiddenWord, $, esc, rot13, TYPES, typeOf, chrome, makeMap, pinIcon, circleFor, shown, dots, checkAnswer, nearest,
     fmtM: G.len};
   // units switch in the footer: saved for this player, page reloads so every distance redraws
   document.addEventListener('click', e => { if (e.target.id === 'unitsbtn') { G.setUnits(G.units() === 'metric' ? 'imperial' : 'metric'); location.reload(); } });

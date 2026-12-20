@@ -8,7 +8,8 @@
     row(`Find a cache: ${R.findBase} + ${R.findPerStar} per difficulty and terrain star (D1.5/T1.5 = ${R.findBase + R.findPerStar * 3})`, '+' + (R.findBase + R.findPerStar * 2) + ' to +' + (R.findBase + R.findPerStar * 10)) +
     row('First to find', '+' + R.firstToFind, true) +
     row('Hide a cache (paid when it\'s published)', '+' + R.hidePublished) +
-    row('Each favorite point your cache gets', '+' + R.favorite, true);
+    row('Each favorite point your cache gets', '+' + R.favorite, true) +
+    row('Spot the week\'s hidden word somewhere on the site and type it into a log (once a week)', '+' + R.hiddenWord);
   function draw() {
     $('bal').textContent = P.balance();
     const L = P.ledger().slice().reverse();
