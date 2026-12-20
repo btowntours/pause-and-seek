@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Settings</title>
+</head>
+<body>
+<main class="wrap" style="max-width:760px">
+ <h1>Settings</h1>
+ <div class="card" style="margin-top:16px">
+  <h2 style="margin-bottom:8px">Distances</h2>
+  <p>Show distances in:</p>
+  <div class="seg" id="units"><button type="button" data-u="imperial">Miles and feet</button><button type="button" data-u="metric">Kilometres and metres</button></div>
+  <p class="note">Saved in this browser. The address grid is always 100 m squares (about 330 ft).</p>
+ </div>
+ <div class="card" style="margin-top:16px">
+  <h2 style="margin-bottom:8px">Version</h2>
+  <p>You're on <b id="vernow"></b>. "B" means beta. The version shows in the top banner of every page, so after a refresh you can tell straight away if you have the newest site.</p>
+ </div>
+ <div class="card changelog" id="changes" style="margin-top:16px">
+  <h2 style="margin-bottom:8px">Change log</h2>
+
+  <h3>v0.3 B <small>Dec 20, 2026</small></h3>
+  <ul>
+   <li>Version number in the top banner. Tap it to open this page.</li>
+   <li>New Settings page with the units switch and this change log.</li>
+  </ul>
+
+  <h3>v0.2 B <small>Dec 20, 2026</small></h3>
+  <ul>
+   <li>Photohunts: the new main cache type. Just a photo, plus four hints you can buy: region, town, the 330 ft address, the exact address.</li>
+   <li>Points: start with 100, spend them on hints, earn them for finds and hides. Score in the top corner.</li>
+   <li>Leonida addresses only. The old letter grid and GPS-style coordinates are gone.</li>
+   <li>Map: place names from the in-game map, and an address grid you can switch on.</li>
+   <li>Miles and feet by default, metric if you like.</li>
+   <li>Caches can be close together, as long as each is its own spot.</li>
+   <li>House rules, an 18+ note, and a Report button on every cache.</li>
+   <li>Spoiler collectible layer taken off the site.</li>
+   <li>New map credit wording. Banana joined the address words; anole left.</li>
+  </ul>
+
+  <h3>v0.1 B <small>Dec 20, 2026</small></h3>
+  <ul>
+   <li>First beta site: map, cache pages, the 12 starter caches and The Summit Cipher.</li>
+   <li>Hide a cache and Log a find forms (preview only), help page, credits and the reviewer checklist.</li>
+  </ul>
+ </div>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/points.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pages/settings.js"></script>
+</body>
+</html>
