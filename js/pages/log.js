@@ -25,9 +25,10 @@
     const rec = {cacheId: $('l-cache').value, logType: ltype, player: $('l-name').value.trim(), logWord: $('l-word').value.trim().toUpperCase(),
       text: $('l-text').value.trim(), proofPhoto: photo ? {name: photo.name, sizeKB: Math.round(photo.size / 1024), type: photo.type} : null};
     const res = await PS_DATA.submitLog(rec);
+    const c = all.find(k => k.id === rec.cacheId), earned = ltype === 'Found it' && c ? PS_POINTS.recordFind(c) : 0;
     $('out').hidden = false;
     $('out').innerHTML = res.preview
-      ? `<p class="banner">Preview only. This is what would be posted. Nothing was sent.</p><pre>${esc(JSON.stringify(res.record, null, 2))}</pre>`
+      ? `<p class="banner">Preview only. This is what would be posted. Nothing was sent.</p><pre>${esc(JSON.stringify(res.record, null, 2))}</pre>${earned ? `<p class="ok res">★ +${earned} points! Your balance is ${PS_POINTS.balance()}.</p>` : ltype === 'Found it' ? '<p class="meta">You already have points for this find.</p>' : ''}`
       : `<p class="banner">Logged! The hider gets your proof photo.</p>`;
     $('out').scrollIntoView({behavior: 'smooth'});
   });

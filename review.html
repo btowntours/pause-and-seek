@@ -13,7 +13,7 @@
 <body>
 <main class="wrap">
  <h1>Reviewer checklist</h1>
- <p class="lead">Every new hide gets these checks before it goes on the map. The review queue itself arrives with the Google Sheet; for now this page holds the checklist and a spacing report for the caches already listed.</p>
+ <p class="lead">Every new hide gets these checks before it goes on the map. The review queue itself arrives with the Google Sheet; for now this page holds the checklist and a nearby-caches check.</p>
  <div class="two" style="margin-top:20px">
   <div class="card">
    <h2 style="margin-bottom:12px">Checks for each hide</h2>
@@ -21,22 +21,22 @@
    <label class="check"><input type="checkbox"> Pause-map marker matches the photo: roads, coast, landmarks</label>
    <label class="check"><input type="checkbox"> Reachable in free roam, no story mission needed</label>
    <label class="check"><input type="checkbox"> No story spoilers in the photo, name or text</label>
-   <label class="check"><input type="checkbox"> At least 0.1 mile (<span class="sp">161</span> game metres) from every other cache, finals and stages included</label>
+   <label class="check"><input type="checkbox"> Not the same spot as another cache. The photo should show a clearly different place.</label>
    <label class="check"><input type="checkbox"> Hint and log condition make sense</label>
    <label class="check"><input type="checkbox"> Puzzle clues come from the open world (signs, stores, radio), not story missions</label>
    <p class="note">Ticks here aren't saved. They're a guide while the queue is being built.</p>
   </div>
   <div>
    <div class="card">
-    <h2 style="margin-bottom:8px">Spacing check</h2>
+    <h2 style="margin-bottom:8px">Nearby caches</h2>
     <label for="sc">Address of the new hide</label>
     <div class="row"><input type="text" id="sc" placeholder="Hungover Clunker 85" autocomplete="off"><button class="btn" id="scbtn">Check</button></div>
     <p id="scout" aria-live="polite"></p>
    </div>
    <div class="card" style="margin-top:16px">
-    <h2 style="margin-bottom:8px">Listed caches too close together</h2>
+    <h2 style="margin-bottom:8px">Closest listed caches</h2>
     <div id="pairs"><p class="meta">Checking…</p></div>
-    <p class="note">Mystery finals and letterbox end points aren't stored on the site, so check those by hand.</p>
+    <p class="note">Just for a look: caches can be close, as long as each one is its own spot. Mystery finals and letterbox end points aren't stored on the site, so check those by hand.</p>
    </div>
   </div>
  </div>
@@ -45,6 +45,7 @@
 <script src="js/config.js"></script>
 <script src="js/words.js"></script>
 <script src="js/geo.js"></script>
+<script src="js/points.js"></script>
 <script src="js/common.js"></script>
 <script src="js/data.js"></script>
 <script src="js/pages/review.js"></script>

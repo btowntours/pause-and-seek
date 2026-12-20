@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Map</title>
+<meta name="description" content="Pause & Seek: a photo scavenger hunt inside Leonida. Find caches other players photographed, log your find with a proof photo.">
+</head>
+<body class="full">
+<main class="mapgrid">
+ <div class="side">
+  <header><h1>Map</h1><p>Pins are puzzle and multi caches. Photohunts have no pin: they show up here once you buy their 100 m (330 ft) hint or find them. <a href="index.html">Browse Photohunts</a></p></header>
+  <div class="filters" id="tfil" aria-label="Filter by type"></div>
+  <div id="clist"><p class="meta">Loading caches…</p></div>
+  <div class="tools">
+   <label for="goto">Go to an address</label>
+   <div class="row"><input type="text" id="goto" placeholder="Hungover Clunker 85" autocomplete="off"><button class="btn" id="gobtn">Go</button></div>
+   <div class="row"><button class="btn ghost" id="copybtn">Copy address</button><a class="btn ghost" href="help.html#addresses">How addresses work</a></div>
+   <div class="row"><button class="chip" id="namesbtn" aria-pressed="true">Place names</button><button class="chip" id="gridbtn" aria-pressed="false">Address grid</button><button class="chip" id="unitsbtn" type="button" aria-pressed="false">Units</button></div>
+   <p class="note" id="gridnote" hidden>Grid lines appear when you zoom in close. Column words run along the top, row words down the left.</p>
+   <div id="msg" class="note" aria-live="polite"></div>
+  </div>
+ </div>
+ <div class="mapbox">
+  <div id="map" aria-label="Map of Leonida with caches"></div>
+  <div id="readout"><small>Leonida address</small><span id="rc">Move over the map</span></div>
+  <div class="legend" id="legend" aria-hidden="true"></div>
+ </div>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/points.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pages/mapview.js"></script>
+</body>
+</html>
