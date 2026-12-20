@@ -1,59 +1,55 @@
-# Moving Pause & Seek to a Google Sheet
+# The Pause & Seek Google Sheet
 
-The beta reads caches from `data/caches.json` and the Hide and Log forms only show a preview. When you're ready, a Google Sheet can hold the caches and a small Apps Script can receive submissions, the same way the Shelf Life tracker works. No page code changes; only `js/config.js`.
+The site's data lives in the Google Sheet **Pause & Seek** in Maestro's Drive:
+https://docs.google.com/spreadsheets/d/1PeFec1d0bRGq3RHRz1xXFgWUootGqqBYo-WK4d4PBsQ/edit
 
-## 1. Make the Sheet
+A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) is the go-between: the site reads the Caches tab through it and sends everything else to it. Only `js/config.js` needs to know its address (`submitUrl`).
 
-1. Create a Google Sheet called **Pause & Seek**.
-2. Rename the first tab to **Caches**.
-3. File > Import > Upload `data/caches.csv` from this repository > "Replace current sheet". The column names in row 1 must stay exactly as they are:
-   `id, name, type, status, difficulty, terrain, x, y, radius, region, town, area, photo, clue, hint, logCondition, tags, note, answerHash, hider, published`
-4. Add empty tabs **Hides**, **Logs**, **Reports** and **Points**. The script below fills the first three.
+## Tabs
 
-Notes on columns:
-- `status`: `published`, `needs-location` (shows as coming soon), `private` or `archived` (both hidden).
+| Tab | What's in it | Written by |
+|---|---|---|
+| Caches | One row per cache. Same columns as `data/caches.csv`. The site shows these. | You (the reviewer) |
+| Logs | Every log: cache, log type, player, hidden word, text, proof photo link, first to find | Log form |
+| Hides | New hides waiting for review, with links to the spot photo and pause map | Hide form |
+| Points | Every point a player earns or spends: hints, finds, hides, hidden word, first to find | The site |
+| Reports | Report button on cache pages | Cache page |
+| Leaderboard | Points earned per player (a formula over Points) | Automatic |
+
+Caches columns:
+- `status`: `published`, `needs-location` (shows as coming soon), `private` or `archived` (both hidden, and the script never sends them to the site).
 - `region`, `town`: Photohunt hints 1 and 2. Use names from the in-game map.
 - Tag `Collectible` stops the Photohunt hints at the town.
 - `tags`: separate with semicolons, e.g. `Mailbox series; Indoors`.
-- `photo`: a path like `assets/img/c4.jpg`, or a public image link once photos live in Google Drive.
-- `answerHash`: only for Mystery caches. It's the SHA-256 of the answer address in lower case, e.g. `goofy deputy 62`.
+- `photo`: a path like `assets/img/c4.jpg`, or a public image link.
+- `answerHash`: only for Mystery caches. The SHA-256 of the answer address in lower case, e.g. `goofy deputy 62`.
 
-## 2. Publish the Caches tab
+Keep the row-1 column names as they are. The script adds a new column by itself if the site starts sending a new field.
 
-File > Share > **Publish to web** > choose the **Caches** tab and **Comma-separated values (.csv)** > Publish. Copy the link.
+## Publishing a hide
 
-In `js/config.js` set:
+A new hide lands in **Hides**. To publish it, add a row to **Caches** with its details and `status` set to `published`. The site picks it up on the next page load. (Hide points are still paid when the form is sent, during the beta.)
 
-```js
-source: 'sheet',
-sheetCsvUrl: 'the link you copied',
-```
+## Photos
 
-Anyone can read a published tab, so don't put private notes in it.
+Photos are shrunk to 1600 px in the browser and saved by the script in a Drive folder called **Pause & Seek photos**, shared as "anyone with the link can view". The Logs and Hides rows hold the links.
 
-## 3. Receive Hide and Log submissions (optional)
+## Setting up the script (one time)
 
-In the Sheet: Extensions > Apps Script, paste the script below, then Deploy > New deployment > type **Web app**, "Execute as: Me", "Who has access: Anyone". Copy the web app URL into `submitUrl` in `js/config.js`.
+1. Open the Sheet. Menu **Extensions > Apps Script**.
+2. Delete what's in the editor, paste all of `apps-script/Code.gs`, and press the save icon.
+3. In the function box at the top pick **setup**, press **Run**, and allow the permissions it asks for (Google will warn the app isn't verified: **Advanced > Go to … (unsafe)**; it's your own script).
+4. **Deploy > New deployment**. Gear icon > **Web app**. Execute as **Me**, Who has access **Anyone**. **Deploy**, then copy the **Web app URL**.
+5. Put that URL in `submitUrl` in `js/config.js`.
 
-```js
-function doPost(e) {
-  const rec = JSON.parse(e.postData.contents);
-  const tab = SpreadsheetApp.getActive().getSheetByName({hide: 'Hides', log: 'Logs', report: 'Reports'}[rec.kind]);
-  const keys = Object.keys(rec);
-  if (tab.getLastRow() === 0) tab.appendRow(keys);
-  const head = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0];
-  tab.appendRow(head.map(k => typeof rec[k] === 'object' && rec[k] !== null ? JSON.stringify(rec[k]) : rec[k] ?? ''));
-  return ContentService.createTextOutput('ok');
-}
-```
+After changing the script later: **Deploy > Manage deployments > pencil > Version: New version > Deploy**. The URL stays the same.
 
-New hides land in **Hides** for a reviewer. Approving one means copying it into **Caches** with `status` set to `published`.
+## What the site still keeps in the browser
 
-Photo uploads to Google Drive are the next step after this; the forms already collect the files.
+- Each player's points ledger is also kept in their browser, so the score in the corner works offline. The Points tab is the shared copy, used for the leaderboard.
+- Points bought before a player has typed their name carry a browser id; the script fills the name in once that browser sends a log or hide.
 
-## 4. What moves to the Sheet later
+## Before a public launch
 
-- **Points.** The beta keeps each player's points in their own browser. A **Points** tab (player, date, kind, cache, points) lets scores follow players across devices and makes a leaderboard possible.
-- **First to find** and **favorite points** need everyone's logs in one place, so they start paying once logs go to the Sheet.
-- **Hide points** are paid when the form is sent in the beta; with the Sheet they're paid when a reviewer publishes the hide.
-- **Exact spots.** `caches.json` (and a published Caches tab) can be read by anyone who looks at the page source. Before a public launch, the exact `x`/`y` should move to a private tab, with the Apps Script handing out only the hints a player has paid for.
+- Anyone can send to the script's URL. Fine for a beta; a public launch wants a simple check (a sign-in, or a review step before points count).
+- Exact spots are still readable in `caches.json` and the Caches CSV. Move `x`/`y` for unrevealed caches to a private tab and have the script hand out only the hints a player has paid for.

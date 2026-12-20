@@ -5,17 +5,18 @@
 // ---------------------------------------------------------------------------
 window.PS_CONFIG = {
   // Where cache listings come from:
-  //   'local' = data/caches.json in this repository (the beta default)
-  //   'sheet' = a Google Sheet tab published to the web as CSV (sheetCsvUrl below)
-  source: 'local',
+  //   'local' = data/caches.json in this repository
+  //   'sheet' = the "Caches" tab of the Pause & Seek Google Sheet, read through the Apps Script
+  //             web app below. If the Sheet can't be reached, the site falls back to data/caches.json.
+  source: 'sheet',
 
-  // Google Sheet > File > Share > Publish to web > pick the "Caches" tab > CSV.
-  // Paste the link it gives you here. Leave empty while source is 'local'.
+  // Optional: a "Publish to web" CSV link for the Caches tab. Leave empty to read it through submitUrl.
   sheetCsvUrl: '',
 
-  // Google Apps Script web app that receives Hide and Log submissions
-  // (Extensions > Apps Script > Deploy > Web app). Leave empty to keep the
-  // forms in preview mode: they show what would be sent and send nothing.
+  // The Sheet's Apps Script web app (apps-script/Code.gs, Deploy > Web app). It reads the Caches tab
+  // and saves logs, hides, reports, points and photos. Leave empty to keep the forms in preview mode:
+  // they show what would be sent and send nothing.
+  // Sheet: https://docs.google.com/spreadsheets/d/1PeFec1d0bRGq3RHRz1xXFgWUootGqqBYo-WK4d4PBsQ/edit
   submitUrl: '',
 
   // Hidden word game. Each Monday a new Florida-flavored word is hidden somewhere on the site.
@@ -31,6 +32,6 @@ window.PS_CONFIG = {
 
   // Site version, shown small in the top banner. Bump it with every merge to main, and add a line to the change log in settings.html.
   // While in beta, keep beta: true so it shows as "v0.3 B".
-  version: '0.5',
+  version: '0.6',
   beta: true
 };

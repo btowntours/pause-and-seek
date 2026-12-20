@@ -2,6 +2,8 @@
   const G = PS_GEO, {$, esc, TYPES} = PS, cfg = PS_CONFIG;
   const all = await PS_DATA.getCaches().catch(() => []);
 
+  if (!$('f-hider').value) $('f-hider').value = PS_DATA.getPlayer();
+
   // steps
   let step = 0;
   const pinmap = PS.makeMap('pinmap');
@@ -63,14 +65,13 @@
   $('f-hint').addEventListener('input', enc);
 
   function record() {
-    const fileInfo = f => f ? {name: f.name, sizeKB: Math.round(f.size / 1024), type: f.type} : null;
     return {
       name: $('f-name').value.trim(), type: htype, difficulty: hd, terrain: ht,
       x: pin?.x ?? null, y: pin?.y ?? null, address: pin ? G.address(pin.x, pin.y) : null, radius: htype === 'Photohunt' ? null : radius,
       region: place.region, town: place.town, collectible: $('f-coll').checked, status: $('f-coll').checked ? 'private' : 'pending review',
       clue: $('f-desc').value.trim(), hint: $('f-hint').value.trim(), logCondition: $('f-cond').value.trim(),
       walkingDirections: $('f-walk').value.trim(), hider: $('f-hider').value.trim(),
-      spotPhoto: fileInfo(files.spotPhoto), pauseMap: fileInfo(files.pauseMap),
+      spotPhoto: files.spotPhoto || null, pauseMap: files.pauseMap || null,
       nearestCache: pin && all.length ? (n => ({id: n.c.id, metres: Math.round(n.d)}))(PS.nearest(pin, all)) : null,
       checks: {freeRoam: $('ok1').checked, noSpoilers: $('ok2').checked, phoneInPhoto: $('ok3').checked}
     };
@@ -90,7 +91,10 @@
   $('submit').addEventListener('click', async () => {
     const r = record(), m = missing(r); summary();
     if (m.length) return;
+    $('submit').disabled = true;
     const res = await PS_DATA.submitHide(r);
+    $('submit').disabled = false;
+    if (!res.preview && !res.ok) { $('sum').textContent = 'Sorry, it didn\'t go through. Check your connection and try again.'; return; }
     const earned = PS_POINTS.recordHide(r.name);
     $('out').hidden = false;
     $('out').innerHTML = res.preview
