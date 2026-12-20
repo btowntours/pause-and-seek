@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Log a find</title>
+</head>
+<body>
+<main class="wrap">
+ <h1>Log a find</h1>
+ <p class="banner info" style="margin-top:12px">Beta preview: Post log shows exactly what it would send. Nothing is saved yet.</p>
+ <div class="two" style="margin-top:18px">
+  <div>
+   <div class="field"><label for="l-cache">Cache</label><select id="l-cache"></select><div class="hint-txt" id="l-cond"></div></div>
+   <div class="field"><label>Log type</label><div class="seg" id="ltype"><button type="button" aria-pressed="true">Found it</button><button type="button" aria-pressed="false">Didn't find it</button><button type="button" aria-pressed="false">Note</button></div></div>
+   <div class="field"><label for="l-word">This week's log word</label><input type="text" id="l-word" autocomplete="off" placeholder="Posted every Monday"><div class="hint-txt" id="l-wordchk">Proves the photo is fresh, not borrowed.</div></div>
+   <div class="field"><label for="l-name">Your player name</label><input type="text" id="l-name" autocomplete="nickname"></div>
+   <div class="field"><label for="l-text">Your log</label><textarea id="l-text" placeholder="How did the hunt go? No story spoilers, please."></textarea></div>
+  </div>
+  <div>
+   <label for="l-photo">Proof photo</label>
+   <div class="drop" style="min-height:300px"><span>Your character at the spot, phone in hand.<br><b>Tap to choose a photo</b></span><img alt="" id="i-proof" hidden><input type="file" id="l-photo" accept="image/*"></div>
+   <p class="hint-txt">Didn't-find and Note logs don't need a photo.</p>
+  </div>
+ </div>
+ <button class="btn" id="logbtn" style="margin-top:12px">Post log</button>
+ <p class="res no" id="lmiss" aria-live="polite"></p>
+ <div class="preview" id="out" hidden></div>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pages/log.js"></script>
+</body>
+</html>

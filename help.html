@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Player help</title>
+</head>
+<body>
+<main class="wrap">
+ <h1>Player help</h1>
+ <p class="lead">Pause &amp; Seek is geocaching inside Leonida. Players hide caches by photographing a spot in the game. You find the spot, take your own proof photo, and log it.</p>
+ <div class="flow">
+  <div><span class="n" style="background:#2e9e5b">1</span><span><b>Hide</b><p>Stand at a spot, take a photo holding your phone, grab a pause-map shot.</p></span></div>
+  <div><span class="n" style="background:#f08a24">2</span><span><b>Submit</b><p>Name, type, D/T, hint and log condition. Five minutes.</p></span></div>
+  <div><span class="n" style="background:#2f6fd6">3</span><span><b>Review</b><p>A reviewer matches photo to map and checks for spoilers.</p></span></div>
+  <div><span class="n" style="background:#0f8f8f">4</span><span><b>Published</b><p>Pin and search circle appear on the map for everyone.</p></span></div>
+  <div><span class="n" style="background:#ff5c4d">5</span><span><b>Found</b><p>Finders log with a proof photo and the weekly word.</p></span></div>
+ </div>
+
+ <div class="prose">
+  <h2 id="types">Cache types</h2>
+ </div>
+ <div class="tcards" id="tcards"></div>
+
+ <div class="prose">
+  <h2 id="addresses">Leonida addresses</h2>
+  <p>Instead of GPS, every 10 m spot in Leonida has a three-part address, like <b>Knockoff Hitchhiker 85</b>.</p>
+  <ul>
+   <li>The <b>first word</b> is a 100 m column. Columns run A to Z from west to east (Airbrushed in the far west, Zesty in the far east).</li>
+   <li>The <b>second word</b> is a 100 m row. Rows run A to Z from north to south (Airboat in the far north, Zebra in the far south).</li>
+   <li>The <b>two digits</b> step 10 m east, then 10 m south, inside that 100 m square. So <b>85</b> means 80 m east and 50 m south of the square's top-left corner.</li>
+  </ul>
+  <p>The words cover the whole map, open ocean too. Neighbours share words, so nearby caches sound alike. Hover or tap the <a href="index.html">map</a> to read any spot's address, or type one into the Go box.</p>
+  <p>Cache pages list the <b>100 m square</b> on purpose, so the hunt stays fun. The exact address is one button away if you want it. The search circle is nudged too: the cache is inside it, just not at the centre.</p>
+
+  <h2 id="dt">Difficulty and terrain</h2>
+  <p>Both go from 1 to 5 in half steps, like geocaching. <b>Difficulty</b> is how hard the spot is to find once you're there. <b>Terrain</b> is how hard it is to get there: 1 is roadside, 3 needs a boat or a long hike, 5 is open water, scuba or a stunt.</p>
+
+  <h2 id="logging">Logging a find</h2>
+  <ol>
+   <li>Take a <b>proof photo</b>: your character at the spot holding their phone. Some caches ask for something else (underwater ones ask you to match the hider's shot); the cache page says.</li>
+   <li>Include <b>this week's log word</b>. It changes every Monday and proves the photo is fresh.</li>
+   <li>Keep your log free of story spoilers.</li>
+  </ol>
+  <p>Didn't find it? Post a <b>Didn't find it</b> log anyway. It helps the hider and the next player.</p>
+
+  <h2 id="photos">Getting photos off your console</h2>
+  <ul>
+   <li><b>PS5:</b> captures sync to the PlayStation App on your phone. If they quietly stop arriving even though the console is online, the app link has logged out. On the console, open the app-link option and scan its QR code with the PlayStation App. Shots taken while it was unlinked never sync, so retake them.</li>
+   <li>Take a <b>pause-map screenshot</b> with every hide, zoomed in so roads or coastline show around your marker. That's how reviewers place your circle.</li>
+  </ul>
+
+  <h2 id="accuracy">When the spot isn't where the pin says</h2>
+  <p>Pins and data points can be off by tens of metres. Search the whole circle and the surroundings, same as real geocaching. If a cache really seems wrong, post a Note log.</p>
+
+  <h2 id="rules">House rules</h2>
+  <ul>
+   <li>Caches are at least <b>0.1 mile (161 game metres)</b> apart, like geocaching.</li>
+   <li>Every cache must be reachable in free roam. No story missions needed.</li>
+   <li><b>No story spoilers</b> in photos, names, hints or logs.</li>
+   <li>Puzzle clues come from the open world: signs, stores, radio, podcasts with timestamps. Not from story missions.</li>
+   <li>The <b>spoiler layer</b> on the map (collectible cards and more) is off until you opt in, and turns itself off when you reload.</li>
+  </ul>
+ </div>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('tcards').innerHTML = Object.entries(PS.TYPES).map(([k, v]) => `<div class="card"><b><span class="pin" style="background:${v.c};width:24px;height:24px;border-width:2px"><span style="font-size:12px">${v.k}</span></span>${PS.esc(k)}</b><p>${PS.esc(v.d)}</p></div>`).join('');
+});
+</script>
+</body>
+</html>
