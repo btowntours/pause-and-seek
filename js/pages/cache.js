@@ -139,6 +139,7 @@
   $('repbtn').addEventListener('click', e => { const b = $('repbox'); b.hidden = !b.hidden; e.currentTarget.setAttribute('aria-expanded', String(!b.hidden)); });
   $('repsend').addEventListener('click', async () => {
     const res = await PS_DATA.submitReport({cacheId: c.id, reason: $('repwhy').value, note: $('repnote').value.trim()});
+    if (!res.preview && !res.ok) { $('repout').className = 'res'; $('repout').textContent = 'Sorry, that didn\'t go through. Try again in a moment.'; return; }
     $('repout').className = 'res ok';
     $('repout').textContent = res.preview ? 'Thanks. (Beta preview: reports are not sent yet. With the Sheet they go to the review queue.)' : 'Thanks. A reviewer will take a look.';
     $('repsend').disabled = true;

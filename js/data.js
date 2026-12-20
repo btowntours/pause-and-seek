@@ -42,12 +42,18 @@
   let cache = null;
   async function getCaches() {
     if (cache) return cache;
-    let rows;
-    if (cfg.source === 'sheet' && cfg.sheetCsvUrl) {
-      const r = await fetch(cfg.sheetCsvUrl, {cache: 'no-store'});
-      if (!r.ok) throw new Error('Could not read the Google Sheet (' + r.status + ')');
-      rows = parseCSV(await r.text());
-    } else {
+    let rows = null;
+    // The Sheet's Caches tab, read through the Apps Script web app (or a published CSV link).
+    const sheetUrl = cfg.sheetCsvUrl || (cfg.submitUrl ? cfg.submitUrl + '?tab=caches' : '');
+    if (cfg.source === 'sheet' && sheetUrl) {
+      try {
+        const r = await fetch(sheetUrl, {cache: 'no-store'});
+        if (!r.ok) throw new Error(r.status);
+        rows = parseCSV(await r.text());
+        if (!rows.length || !('id' in rows[0])) rows = null;
+      } catch (e) { console.warn('Google Sheet not reachable, using data/caches.json', e); rows = null; }
+    }
+    if (!rows) {
       const r = await fetch('data/caches.json', {cache: 'no-cache'});
       if (!r.ok) throw new Error('Could not read data/caches.json (' + r.status + ')');
       rows = await r.json();
@@ -57,16 +63,50 @@
   }
   async function getCache(id) { return (await getCaches()).find(c => c.id === id) || null; }
 
-  // Hide and Log submissions. With no submitUrl the site is in preview mode:
-  // nothing leaves the browser, and the page shows what would have been sent.
-  async function submit(kind, payload) {
-    const record = {kind, submittedAt: new Date().toISOString(), ...payload};
-    if (!cfg.submitUrl) return {preview: true, record};
-    // Apps Script web apps accept a plain-text POST without a CORS preflight.
-    const r = await fetch(cfg.submitUrl, {method: 'POST', body: JSON.stringify(record)});
-    return {preview: false, record, response: await r.text()};
+  // This browser's id, so points bought before a player name is typed can be matched up later.
+  function device() {
+    try { let d = localStorage.getItem('ps-device'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ps-device', d); } return d; } catch (e) { return ''; }
+  }
+  // The player name last typed into a Log or Hide form, remembered in this browser.
+  const getPlayer = () => { try { return localStorage.getItem('ps-player') || ''; } catch (e) { return ''; } };
+  const setPlayer = n => { try { if (n) localStorage.setItem('ps-player', n); } catch (e) {} };
+
+  // Photos go to the Sheet's Drive folder shrunk to at most 1600 px wide, as JPEG.
+  const fileInfo = f => ({name: f.name, sizeKB: Math.round(f.size / 1024), type: f.type});
+  function shrink(f) {
+    return new Promise(res => {
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        res({name: f.name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', data: cv.toDataURL('image/jpeg', 0.85).split(',')[1]});
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); res(fileInfo(f)); };
+      img.src = url;
+    });
   }
 
+  // Submissions. With no submitUrl the site is in preview mode:
+  // nothing leaves the browser, and the page shows what would have been sent.
+  // Photo fields can be File objects; they're uploaded (or, in preview, listed by name and size).
+  async function submit(kind, payload) {
+    const record = {form: kind, submittedAt: new Date().toISOString(), ...payload, device: device()};
+    if (record.player || record.hider) setPlayer(record.player || record.hider);
+    if (!record.player && kind !== 'hide') record.player = getPlayer();
+    const live = !!cfg.submitUrl;
+    for (const k of Object.keys(record)) if (record[k] instanceof File) record[k] = live ? await shrink(record[k]) : fileInfo(record[k]);
+    if (!live) return {preview: true, record};
+    try {
+      // Apps Script web apps accept a plain-text POST without a CORS preflight.
+      const r = await fetch(cfg.submitUrl, {method: 'POST', body: JSON.stringify(record)});
+      const text = await r.text();
+      let data = {}; try { data = JSON.parse(text); } catch (e) {}
+      return {preview: false, record, ok: r.ok && data.ok !== false, data};
+    } catch (e) {
+      return {preview: false, record, ok: false, data: {error: String(e)}};
+    }
+  }
   // Place names from the in-game map (gtadb.org place labels): [name, kind, x, y, minZoom]
   let places = null;
   async function getPlaces() {
@@ -85,5 +125,5 @@
     return best;
   }
 
-  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p), parseCSV};
+  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p), submitPoints: p => submit('points', p), getPlayer, parseCSV};
 })();
