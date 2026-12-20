@@ -97,7 +97,7 @@
   function drawClassic() {
     $('where').innerHTML = `<div class="card">
      ${mystery ? `<div class="meta">Posted address (the cache is not here)</div><div class="addr">${esc(exact)}</div>`
-       : `<div class="meta">Listed address (100 m square, fuzzy on purpose)</div><div class="addr">${esc(square)}</div>`}
+       : `<div class="meta">Listed address (${PS.fmtM(100)} square, fuzzy on purpose)</div><div class="addr">${esc(square)}</div>`}
      <div class="meta">${esc(c.town ? c.town + ', ' + c.region : c.area)}</div>
      <div class="row" style="flex-wrap:wrap;margin-top:10px">${mystery ? '' : '<button class="btn ghost" id="exactbtn">Reveal exact address</button>'}
       <a class="btn ghost" href="map.html?go=${encodeURIComponent(mystery ? exact : square)}">Show on big map</a></div>
@@ -114,7 +114,7 @@
     PS.circleFor(c, mini);
     L.marker(G.toLL(p.x, p.y), {icon: PS.pinIcon(c), interactive: false}).addTo(mini);
     mini.setView(G.toLL(p.x, p.y), c.radius ? Math.max(2, Math.min(7, Math.log2(90 * G.Z0 / c.radius))) : 3);
-    $('exactbtn')?.addEventListener('click', e => { $('exactout').innerHTML = `Exact: <b>${esc(exact)}</b> (a 10 m spot).`; e.currentTarget.disabled = true; });
+    $('exactbtn')?.addEventListener('click', e => { $('exactout').innerHTML = `Exact: <b>${esc(exact)}</b> (a ${PS.fmtM(10)} spot).`; e.currentTarget.disabled = true; });
     $('dec')?.addEventListener('click', e => { const h = $('hint'); h.textContent = PS.rot13(h.textContent); e.currentTarget.textContent = e.currentTarget.textContent === 'Decode hint' ? 'Hide hint' : 'Decode hint'; });
     if (mystery) {
       let done = false;

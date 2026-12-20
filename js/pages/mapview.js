@@ -3,11 +3,17 @@
   const map = PS.makeMap('map');
   map.fitBounds(L.latLngBounds(G.toLL(-9800, -8300), G.toLL(3200, 9100)));
 
-  // scale bar in game metres
+  // scale bar, in the player's units (game metres underneath)
+  const FT = 0.3048, MI = 1609.344;
+  const STEPS = G.units() === 'metric'
+    ? [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].map(n => [n, n >= 1000 ? n / 1000 + ' km' : n + ' m'])
+    : [[20 * FT, '20 ft'], [50 * FT, '50 ft'], [100 * FT, '100 ft'], [200 * FT, '200 ft'], [500 * FT, '500 ft'], [1000 * FT, '1000 ft'],
+       [.5 * MI, '½ mi'], [1 * MI, '1 mi'], [2 * MI, '2 mi'], [5 * MI, '5 mi']];
   const Scale = L.Control.extend({options: {position: 'bottomright'}, onAdd() { this._d = L.DomUtil.create('div', 'scalebar'); map.on('zoomend', () => this._u()); this._u(); return this._d; },
-    _u() { const ppm = 2 ** map.getZoom() / G.Z0, want = 110 / ppm, nice = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(n => n >= want) || 5000;
-      this._d.style.width = Math.round(nice * ppm) + 'px'; this._d.textContent = nice >= 1000 ? nice / 1000 + ' km' : nice + ' m'; }});
+    _u() { const ppm = 2 ** map.getZoom() / G.Z0, want = 110 / ppm, [m, txt] = STEPS.find(([n]) => n >= want) || STEPS[STEPS.length - 1];
+      this._d.style.width = Math.round(m * ppm) + 'px'; this._d.textContent = txt; }});
   new Scale().addTo(map);
+  $('unitsbtn').textContent = G.units() === 'metric' ? 'Units: metric' : 'Units: miles/feet';
 
   // ---- place names from the in-game map. Bigger places show first; smaller ones as you zoom in. ----
   const nameLayer = L.layerGroup().addTo(map);
@@ -117,7 +123,7 @@
   });
   function go() {
     const p = G.parseAddress($('goto').value);
-    if (!p) { msg.textContent = 'Try an address like Hungover Clunker 85, or just Hungover Clunker for the 100 m square.'; return; }
+    if (!p) { msg.textContent = 'Try an address like Hungover Clunker 85, or just Hungover Clunker for the ' + G.len(100) + ' square.'; return; }
     const ll = G.toLL(p.x, p.y); last = p; show(ll); place(ll);
     map.flyTo(ll, p.full ? 7 : 5, {duration: .8}); msg.textContent = 'Jumped to ' + G.address(p.x, p.y, !!p.full);
   }

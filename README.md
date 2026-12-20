@@ -15,7 +15,7 @@ This is the private-beta site: plain HTML, CSS and JavaScript, served by GitHub 
 | `hide.html` | Hide a cache in four steps. Beta: shows what it would send |
 | `log.html` | Log a find. Beta: shows what it would send |
 | `help.html` | Player help: how it works, cache types, addresses, logging, PS5 photo tips, house rules |
-| `review.html` | Reviewer checklist and spacing check (0.1 mile = 161 game metres) |
+| `review.html` | Reviewer checklist and nearby-caches check |
 | `credits.html` | Map, data and software credits |
 
 ## Editing caches

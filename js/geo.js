@@ -44,7 +44,20 @@
     return {x: c.x + Math.cos(ang) * c.radius * k, y: c.y + Math.sin(ang) * c.radius * k};
   }
 
-  window.PS_GEO = {Z0, address, parseAddress, dist, fuzz, AW, BW, AX, AY,
+  // ---- units: miles/feet (default, like the game's own map) or metric. Saved per player in this browser. ----
+  const UKEY = 'ps-units';
+  const units = () => { try { return localStorage.getItem(UKEY) === 'metric' ? 'metric' : 'imperial'; } catch (e) { return 'imperial'; } };
+  const setUnits = u => { try { localStorage.setItem(UKEY, u === 'metric' ? 'metric' : 'imperial'); } catch (e) {} };
+  // A distance in game metres, written in the player's units.
+  function len(m) {
+    if (units() === 'metric') return m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m';
+    const ft = m * 3.28084;
+    if (ft < 1000) return (ft < 100 ? Math.round(ft) : Math.round(ft / 10) * 10) + ' ft';
+    const mi = ft / 5280;
+    return mi.toFixed(mi < 10 ? 1 : 0) + ' mi';
+  }
+
+  window.PS_GEO = {Z0, address, parseAddress, dist, fuzz, AW, BW, AX, AY, units, setUnits, len,
     toLL: (x, y) => L.latLng(-(16384 - y) / Z0, (x + 16384) / Z0),
     fromLL: ll => ({x: ll.lng * Z0 - 16384, y: 16384 + ll.lat * Z0})};
 })();

@@ -30,7 +30,7 @@
     if (!document.body.classList.contains('full')) {
       const f = document.createElement('footer');
       f.className = 'foot';
-      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a>`;
+      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a> · <button type="button" class="linkbtn" id="unitsbtn">${G.units() === 'metric' ? 'Units: metric. Switch to miles/feet' : 'Units: miles/feet. Switch to metric'}</button>`;
       document.body.append(f);
     }
   }
@@ -69,7 +69,7 @@
     return (await sha(a.key)) === c.answerHash ? {ok: true, x: a.x, y: a.y, msg: 'Correct! The final spot is now on the map.'} : {ok: false, msg: 'Not quite. Check your digits and try again.'};
   }
 
-  // nearest other cache (real spots), for spacing checks. A Mystery's posted point isn't a real spot, so it's skipped.
+  // nearest other cache (real spots), for the nearby-caches check. A Mystery's posted point isn't a real spot, so it's skipped.
   function nearest(p, caches, skipId) {
     let best = null;
     for (const c of caches) { if (c.id === skipId || c.type === 'Mystery' || c.status === 'needs-location') continue; const d = G.dist(p, c); if (!best || d < best.d) best = {c, d}; }
@@ -77,6 +77,8 @@
   }
 
   window.PS = {CREDIT, $, esc, rot13, TYPES, typeOf, chrome, makeMap, pinIcon, circleFor, shown, dots, checkAnswer, nearest,
-    fmtM: m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m'};
+    fmtM: G.len};
+  // units switch in the footer: saved for this player, page reloads so every distance redraws
+  document.addEventListener('click', e => { if (e.target.id === 'unitsbtn') { G.setUnits(G.units() === 'metric' ? 'imperial' : 'metric'); location.reload(); } });
   document.addEventListener('DOMContentLoaded', chrome);
 })();

@@ -41,14 +41,13 @@
       $('pinplace').textContent = place.town ? `Near ${place.town}, ${place.region}. A reviewer double-checks these for the hints.` : '';
     }).catch(() => {});
     const n = PS.nearest(pin, all);
-    const okSp = !n || n.d >= cfg.spacingMetres;
-    $('nearby').innerHTML = n ? `${okSp ? '<span class="ok">✓ Spacing OK.</span>' : '<span class="no">✗ Too close.</span>'} Nearest cache is <b>${esc(n.c.name)}</b>, ${PS.fmtM(n.d)} away. Caches need 0.1 mile (${cfg.spacingMetres} m) between them.`
-      : 'No other caches yet.';
+    $('nearby').innerHTML = n ? `Nearest cache is <b>${esc(n.c.name)}</b>, ${PS.fmtM(n.d)} away. Close is fine, as long as your spot is clearly a different place.` : 'No other caches yet.';
   }
   pinmap.on('click', e => setPin(G.fromLL(e.latlng)));
   function go() { const p = G.parseAddress($('goto').value); if (!p) return; setPin(p); pinmap.flyTo(G.toLL(p.x, p.y), p.full ? 6 : 4); }
   $('gobtn').addEventListener('click', go); $('goto').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  $('circ').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('circ').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); radius = parseInt(b.textContent); if (pin) setPin(pin); });
+  $('circ').querySelectorAll('button').forEach(b => b.textContent = PS.fmtM(+b.dataset.m));
+  $('circ').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('circ').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); radius = +b.dataset.m; if (pin) setPin(pin); });
 
   // details
   let htype = 'Photohunt', hd = 1.5, ht = 1.5;
