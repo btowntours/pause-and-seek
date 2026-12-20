@@ -1,11 +1,16 @@
 // Pause & Seek: Google Apps Script backend.
-// Paste this whole file into the Sheet's Extensions > Apps Script editor (replacing what's there),
+// Paste this whole file into an Apps Script project (script.google.com > New project, or the Sheet's
+// Extensions > Apps Script), replacing what's there,
 // then Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone.
 // See docs/BACKEND.md.
 //
 // GET  ?tab=caches       Caches tab as CSV (private and archived rows left out)
 // GET  ?tab=leaderboard  points per player as JSON
 // POST {form: 'log' | 'hide' | 'report' | 'points', ...}  adds a row to Logs, Hides, Reports or Points
+
+// The Pause & Seek Sheet. Opening it by id lets this run as a bound or a standalone script.
+const SHEET_ID = '1PeFec1d0bRGq3RHRz1xXFgWUootGqqBYo-WK4d4PBsQ';
+const book = () => SpreadsheetApp.openById(SHEET_ID);
 
 const TABS = {log: 'Logs', hide: 'Hides', report: 'Reports', points: 'Points'};
 const PHOTO_FOLDER = 'Pause & Seek photos';
@@ -14,7 +19,7 @@ const FTF_POINTS = 25; // first to find bonus, same as js/points.js
 function doGet(e) {
   const tab = (e && e.parameter.tab) || 'caches';
   if (tab === 'leaderboard') return json(leaderboard());
-  const rows = SpreadsheetApp.getActive().getSheetByName('Caches').getDataRange().getDisplayValues();
+  const rows = book().getSheetByName('Caches').getDataRange().getDisplayValues();
   const head = rows[0], st = head.indexOf('status');
   const keep = rows.filter((r, i) => i === 0 || (r[0] && r[st] !== 'private' && r[st] !== 'archived'));
   const csv = keep.map(r => r.map(v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v).join(',')).join('\n');
@@ -29,7 +34,7 @@ function doPost(e) {
     const name = TABS[rec.form];
     if (!name) return json({ok: false, error: 'unknown form'});
     delete rec.form;
-    const ss = SpreadsheetApp.getActive();
+    const ss = book();
     // Photos arrive as {name, type, data: base64}; save them to Drive and keep the link.
     for (const k of Object.keys(rec)) if (rec[k] && typeof rec[k] === 'object' && rec[k].data) rec[k] = savePhoto(rec[k], rec);
     const out = {ok: true};
@@ -87,7 +92,7 @@ function savePhoto(ph, rec) {
 }
 
 function leaderboard() {
-  const rows = SpreadsheetApp.getActive().getSheetByName('Points').getDataRange().getValues(), h = rows[0];
+  const rows = book().getSheetByName('Points').getDataRange().getValues(), h = rows[0];
   const p = h.indexOf('player'), pts = h.indexOf('pts'), tot = {};
   for (const r of rows.slice(1)) if (r[p]) tot[r[p]] = (tot[r[p]] || 0) + Number(r[pts] || 0);
   return Object.entries(tot).map(([player, points]) => ({player, points})).sort((a, b) => b.points - a.points);
@@ -99,5 +104,5 @@ function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function setup() {
   const it = DriveApp.getFoldersByName(PHOTO_FOLDER);
   if (!it.hasNext()) DriveApp.createFolder(PHOTO_FOLDER);
-  Logger.log('Ready: ' + SpreadsheetApp.getActive().getName());
+  Logger.log('Ready: ' + book().getName());
 }
