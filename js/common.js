@@ -30,7 +30,7 @@
     if (!document.body.classList.contains('full')) {
       const f = document.createElement('footer');
       f.className = 'foot';
-      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a> · <a href="settings.html">Settings</a>`;
+      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="help.html#rules">18+</a>. <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a> · <a href="settings.html">Settings</a>`;
       document.body.append(f);
     }
   }
