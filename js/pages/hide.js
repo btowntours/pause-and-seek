@@ -54,8 +54,21 @@
   // details
   let htype = 'Photohunt', hd = 1.5, ht = 1.5;
   const syncType = () => { const h = htype === 'Photohunt'; $('circfield').hidden = h; $('huntnote').hidden = !h; if (circ) circ.setStyle({opacity: h ? 0 : 1, fillOpacity: h ? 0 : .1}); };
-  $('types').innerHTML = Object.entries(TYPES).map(([k, v]) => `<button type="button" aria-pressed="${k === htype}" data-k="${esc(k)}"><i class="tdot" style="background:${v.c}"></i><b>${esc(k)}</b><small>${esc(v.d)}</small></button>`).join('');
-  $('types').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; htype = b.dataset.k; $('types').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (mk) mk.setIcon(PS.pinIcon({type: htype})); syncType(); });
+  // Hiding rule: find cfg.unlockFinds caches of a type before hiding one. Staff are exempt.
+  const plural = (n, t) => n === 1 ? t : t === 'Mystery' ? 'Mysteries' : /x$/.test(t) ? t + 'es' : t + 's';
+  const isStaff = () => (cfg.staff || []).some(n => n.toLowerCase() === $('f-hider').value.trim().toLowerCase());
+  // A type with too few listed caches to find stays open, so someone can hide the first ones.
+  const listed = t => all.filter(c => c.type === t && c.status === 'published').length;
+  const need = t => isStaff() || listed(t) < (cfg.unlockFinds ?? 2) ? 0 : Math.max(0, (cfg.unlockFinds ?? 2) - (PS_POINTS.findsByType(all)[t] || 0));
+  function drawTypes() {
+    $('types').innerHTML = Object.entries(TYPES).map(([k, v]) => { const n = need(k);
+      return `<button type="button" aria-pressed="${k === htype}" data-k="${esc(k)}"${n ? ' class="locked"' : ''}><i class="tdot" style="background:${v.c}"></i><b>${n ? '🔒 ' : ''}${esc(k)}</b><small>${n ? `Find ${n} more ${plural(n, k)} to unlock` : esc(v.d)}</small></button>`; }).join('');
+    const n = need(htype);
+    $('unlocknote').innerHTML = n ? `<span class="no">You can hide a ${esc(htype)} once you've found ${cfg.unlockFinds ?? 2} of them. Find ${n} more ${plural(n, htype)} to unlock it.</span> <a href="index.html?f=easy">Easy starters</a>` : '';
+  }
+  drawTypes();
+  $('f-hider').addEventListener('input', () => { drawTypes(); summary(); });
+  $('types').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; htype = b.dataset.k; $('types').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (mk) mk.setIcon(PS.pinIcon({type: htype})); syncType(); drawTypes(); });
   const half = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
   for (const [id, get, set] of [['sd', () => hd, v => hd = v], ['st', () => ht, v => ht = v]]) {
     $(id).innerHTML = half.map(v => `<button type="button" aria-pressed="${v === get()}">${v}</button>`).join('');
@@ -82,10 +95,11 @@
     if (r.x == null) m.push('a pin on the map (step 2)');
     if (!r.name) m.push('a cache name (step 3)');
     if (!r.hider) m.push('your player name (step 3)');
+    if (need(r.type)) m.push(`${need(r.type)} more ${plural(need(r.type), r.type)} found first (step 3)`);
     if (!r.checks.freeRoam || !r.checks.noSpoilers) m.push('the two spoiler and free-roam ticks');
     return m;
   }
-  function summary() { const r = record(), m = missing(r); $('sum').innerHTML = m.length ? 'Still needed: ' + m.map(esc).join(', ') + '.' : `${esc(r.name)} · ${esc(r.type)} · D${r.difficulty}/T${r.terrain} · ${esc(r.address)} · ${r.radius} m circle`; }
+  function summary() { const r = record(), m = missing(r); $('sum').innerHTML = m.length ? 'Still needed: ' + m.map(esc).join(', ') + '.' : `${esc(r.name)} · ${esc(r.type)} · D${r.difficulty}/T${r.terrain} · ${esc(r.address)} · ${r.radius ? PS.fmtM(r.radius) + ' circle' : 'no circle'}`; }
   document.querySelectorAll('.hs[data-s="3"] input').forEach(i => i.addEventListener('change', summary));
 
   $('submit').addEventListener('click', async () => {

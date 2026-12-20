@@ -29,6 +29,8 @@
   const findValue = c => RULES.findBase + Math.round(RULES.findPerStar * (Number(c.difficulty) + Number(c.terrain)));
   // Easy starters: low difficulty and terrain, a good first find for new players.
   const isEasy = c => Number(c.difficulty) <= 1.5 && Number(c.terrain) <= 1.5 && c.status !== 'needs-location';
+  // How many caches of each type this player has found (needs the cache list to look up types).
+  const findsByType = caches => { const t = {}; for (const e of ledger()) if (e.kind === 'find') { const c = caches.find(k => k.id === e.ref); if (c) t[c.type] = (t[c.type] || 0) + 1; } return t; };
   const nextHintCost = id => RULES.hints[hintsBought(id)]?.cost ?? null;
 
   // Each entry is also sent to the Sheet's Points tab once the site has its Apps Script (js/data.js).
@@ -66,5 +68,5 @@
   }
   function reset() { save({ledger: []}); }
 
-  window.PS_POINTS = {RULES, isEasy, ledger, balance, hintsBought, hasFound, findValue, nextHintCost, buyHint, recordFind, recordHide, recordWord, recordFTF, reset};
+  window.PS_POINTS = {RULES, isEasy, findsByType, ledger, balance, hintsBought, hasFound, findValue, nextHintCost, buyHint, recordFind, recordHide, recordWord, recordFTF, reset};
 })();

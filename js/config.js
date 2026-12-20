@@ -30,6 +30,12 @@ window.PS_CONFIG = {
   //   Never write the plain word in the change log, a commit message or a PR.
   hiddenWord: {week: '2026-12-21', code: 'FHAOHEA', spot: {page: 'credits.html', selector: 'main h2:nth-of-type(3)', how: 'beforeend'}},
 
+  // Hiding rule: you must find this many caches of a type before you can hide one of that type.
+  // Beta: finds are read from this browser's points ledger; with the Sheet it moves to the server.
+  unlockFinds: 2,
+  // Player names exempt from that rule (the owner and reviewers). Beta only: names aren't verified yet.
+  staff: ['Maestro'],
+
   // Site version, shown small in the top banner. Bump it with every merge to main, and add a line to the change log in settings.html.
   // While in beta, keep beta: true so it shows as "v0.3 B".
   version: '0.6',
