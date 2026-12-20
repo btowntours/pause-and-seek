@@ -13,7 +13,7 @@
 <body>
 <main class="wrap">
  <h1>Hide a cache</h1>
- <p class="lead">Four steps, about five minutes. Every hide goes to a reviewer before it shows on the map, just like on geocaching.com.</p>
+ <p class="lead">Four steps, about five minutes. Every hide goes to a reviewer before it goes live.</p>
  <p class="banner info">Beta preview: when you press Submit, this page shows exactly what it would send. Nothing is saved or uploaded yet.</p>
  <div class="steps" id="hsteps">
   <button data-s="0" aria-current="step">1. Photos<small>Spot + pause map</small></button>
@@ -39,10 +39,11 @@
    <div><label>Tap the map where the cache is</label><div class="mini" id="pinmap" style="height:380px"></div>
     <div class="row" style="margin-top:8px"><input type="text" id="goto" placeholder="Or type an address: Hungover Clunker 85" autocomplete="off"><button class="btn ghost" id="gobtn">Go</button></div></div>
    <div>
-    <div class="field"><label>Leonida address</label><div class="addr" id="pinaddr">Tap the map</div><div class="meta" id="pingrid"></div></div>
-    <div class="field"><label>Search circle size</label><div class="seg" id="circ"><button aria-pressed="false">30 m</button><button aria-pressed="false">60 m</button><button aria-pressed="true">100 m</button><button aria-pressed="false">150 m</button><button aria-pressed="false">250 m</button></div>
-     <p class="hint-txt">Finders see a nudged circle and a 100 m address. The exact spot stays with you and the reviewer.</p></div>
-    <div class="card" id="nearby" style="font-size:15px">Drop a pin to check spacing.</div>
+    <div class="field"><label>Leonida address</label><div class="addr" id="pinaddr">Tap the map</div><div class="meta" id="pinplace"></div></div>
+    <div class="field" id="circfield"><label>Search circle size</label><div class="seg" id="circ"><button aria-pressed="false" data-m="30">30 m</button><button aria-pressed="false" data-m="60">60 m</button><button aria-pressed="true" data-m="100">100 m</button><button aria-pressed="false" data-m="150">150 m</button><button aria-pressed="false" data-m="250">250 m</button></div>
+     <p class="hint-txt">Finders see a nudged circle and a 100 m (330 ft) address. The exact spot stays with you and the reviewer.</p></div>
+    <p class="hint-txt" id="huntnote">Photohunts have no circle. Finders get just your photo, then can buy hints: region, town, the 100 m (330 ft) address, and last the exact address.</p>
+    <div class="card" id="nearby" style="font-size:15px">Drop a pin to see the nearest cache.</div>
    </div>
   </div>
  </section>
@@ -62,6 +63,7 @@
    <div>
     <div class="field"><label for="f-cond">Log condition (what the proof photo must show)</label><input type="text" id="f-cond" placeholder="Stand inside the shelter with your phone out."></div>
     <div class="field"><label for="f-walk">Walking directions (optional, letterbox style)</label><textarea id="f-walk" placeholder="From the gate, walk toward the tallest peak…"></textarea></div>
+    <label class="check"><input type="checkbox" id="f-coll"> It leads to a collectible (card, flamingo, WAiNK). Kept private for now, and hints stop at the town.</label>
     <div class="field"><label for="f-hider">Your player name</label><input type="text" id="f-hider" placeholder="Maestro" autocomplete="nickname"></div>
    </div>
   </div>
@@ -83,6 +85,7 @@
 <script src="js/config.js"></script>
 <script src="js/words.js"></script>
 <script src="js/geo.js"></script>
+<script src="js/points.js"></script>
 <script src="js/common.js"></script>
 <script src="js/data.js"></script>
 <script src="js/pages/hide.js"></script>

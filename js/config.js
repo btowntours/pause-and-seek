@@ -19,8 +19,5 @@ window.PS_CONFIG = {
   submitUrl: '',
 
   // This week's log word. Change it every Monday.
-  logWord: 'PELICAN',
-
-  // Minimum distance between caches, in game metres (0.1 mile, like geocaching).
-  spacingMetres: 161
+  logWord: 'PELICAN'
 };
