@@ -29,7 +29,11 @@
   const findValue = c => RULES.findBase + Math.round(RULES.findPerStar * (Number(c.difficulty) + Number(c.terrain)));
   const nextHintCost = id => RULES.hints[hintsBought(id)]?.cost ?? null;
 
-  function add(kind, ref, pts, note) { const s = load(); s.ledger.push({t: new Date().toISOString(), kind, ref, pts, note}); save(s); }
+  // Each entry is also sent to the Sheet's Points tab once the site has its Apps Script (js/data.js).
+  function add(kind, ref, pts, note, send = true) {
+    const s = load(); s.ledger.push({t: new Date().toISOString(), kind, ref, pts, note}); save(s);
+    if (send && window.PS_DATA?.submitPoints) PS_DATA.submitPoints({kind, ref, pts, note});
+  }
   // Buy the next hint for a cache. Returns {ok, step} or {ok:false, why}.
   function buyHint(c, maxSteps = RULES.hints.length) {
     const n = hintsBought(c.id);
@@ -53,7 +57,12 @@
     if (ledger().some(e => e.kind === 'word' && e.ref === week)) return 0;
     add('word', week, RULES.hiddenWord, 'Found the hidden word (week of ' + week + ')'); return RULES.hiddenWord;
   }
+  // First to find: the Sheet decides and already has the points row, so it's only added here.
+  function recordFTF(id, pts) {
+    if (ledger().some(e => e.kind === 'ftf' && e.ref === id)) return 0;
+    add('ftf', id, pts, 'First to find ' + id, false); return pts;
+  }
   function reset() { save({ledger: []}); }
 
-  window.PS_POINTS = {RULES, ledger, balance, hintsBought, hasFound, findValue, nextHintCost, buyHint, recordFind, recordHide, recordWord, reset};
+  window.PS_POINTS = {RULES, ledger, balance, hintsBought, hasFound, findValue, nextHintCost, buyHint, recordFind, recordHide, recordWord, recordFTF, reset};
 })();
