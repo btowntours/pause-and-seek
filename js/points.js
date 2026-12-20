@@ -15,7 +15,8 @@
     findBase: 20, findPerStar: 10,
     firstToFind: 25,   // needs the Sheet: only the server knows who was first
     hidePublished: 50, // needs the Sheet: paid when a reviewer publishes the hide
-    favorite: 10       // needs the Sheet: paid to the hider for each favorite point a finder gives
+    favorite: 10,      // needs the Sheet: paid to the hider for each favorite point a finder gives
+    hiddenWord: 15     // the week's hidden word, typed into a log: once per week
   };
   const KEY = 'ps-points-v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {ledger: []}; } catch { return {ledger: []}; } };
@@ -47,7 +48,12 @@
     if (ledger().some(e => e.kind === 'hide' && e.ref === name)) return 0;
     add('hide', name, RULES.hidePublished, `Hid ${name}`); return RULES.hidePublished;
   }
+  // Hidden word bonus, once per week (week = the Monday the word started).
+  function recordWord(week) {
+    if (ledger().some(e => e.kind === 'word' && e.ref === week)) return 0;
+    add('word', week, RULES.hiddenWord, 'Found the hidden word (week of ' + week + ')'); return RULES.hiddenWord;
+  }
   function reset() { save({ledger: []}); }
 
-  window.PS_POINTS = {RULES, ledger, balance, hintsBought, hasFound, findValue, nextHintCost, buyHint, recordFind, recordHide, reset};
+  window.PS_POINTS = {RULES, ledger, balance, hintsBought, hasFound, findValue, nextHintCost, buyHint, recordFind, recordHide, recordWord, reset};
 })();
