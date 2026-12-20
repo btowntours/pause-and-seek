@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Hide a cache</title>
+</head>
+<body>
+<main class="wrap">
+ <h1>Hide a cache</h1>
+ <p class="lead">Four steps, about five minutes. Every hide goes to a reviewer before it shows on the map, just like on geocaching.com.</p>
+ <p class="banner info">Beta preview: when you press Submit, this page shows exactly what it would send. Nothing is saved or uploaded yet.</p>
+ <div class="steps" id="hsteps">
+  <button data-s="0" aria-current="step">1. Photos<small>Spot + pause map</small></button>
+  <button data-s="1">2. Where<small>Drop the pin</small></button>
+  <button data-s="2">3. Details<small>Type, D/T, hint</small></button>
+  <button data-s="3">4. Submit<small>Send to review</small></button>
+ </div>
+
+ <section class="hs" data-s="0">
+  <div class="two">
+   <div><label for="f-spot">Spot photo (public clue)</label>
+    <div class="drop"><span>Your character at the spot, holding their phone.<br><b>Tap to choose a photo</b></span><img alt="" id="i-spot" hidden><input type="file" id="f-spot" accept="image/*"></div>
+    <p class="hint-txt">This becomes your photo clue. Frame something a finder can match.</p></div>
+   <div><label for="f-pm">Pause-map screenshot (reviewers only)</label>
+    <div class="drop" style="background:#2f90b0;color:#fff"><span><b>Your pause-map screenshot</b><br>Zoom in so roads or coastline show around your marker.</span><img alt="" id="i-pm" hidden><input type="file" id="f-pm" accept="image/*"></div>
+    <p class="hint-txt">Only reviewers see this. It's how we place your search circle.</p></div>
+  </div>
+  <p class="note">PS5 tip: captures sync to the PlayStation App on your phone. If they stop arriving, relink the app by scanning the console's QR code. <a href="help.html#photos">More photo tips</a></p>
+ </section>
+
+ <section class="hs" data-s="1" hidden>
+  <div class="two">
+   <div><label>Tap the map where the cache is</label><div class="mini" id="pinmap" style="height:380px"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="goto" placeholder="Or type an address: Knockoff Hitchhiker 85" autocomplete="off"><button class="btn ghost" id="gobtn">Go</button></div></div>
+   <div>
+    <div class="field"><label>Leonida address</label><div class="addr" id="pinaddr">Tap the map</div><div class="meta" id="pingrid"></div></div>
+    <div class="field"><label>Search circle size</label><div class="seg" id="circ"><button aria-pressed="false">30 m</button><button aria-pressed="false">60 m</button><button aria-pressed="true">100 m</button><button aria-pressed="false">150 m</button><button aria-pressed="false">250 m</button></div>
+     <p class="hint-txt">Finders see a nudged circle and a 100 m address. The exact spot stays with you and the reviewer.</p></div>
+    <div class="card" id="nearby" style="font-size:15px">Drop a pin to check spacing.</div>
+   </div>
+  </div>
+ </section>
+
+ <section class="hs" data-s="2" hidden>
+  <div class="field"><label for="f-name">Cache name</label><input type="text" id="f-name" placeholder="Under the Banyan"></div>
+  <div class="field"><label>Type</label><div class="types" id="types"></div></div>
+  <div class="two">
+   <div class="field"><label>Difficulty (how hard to find)</label><div class="seg" id="sd"></div></div>
+   <div class="field"><label>Terrain (how hard to reach)</label><div class="seg" id="st"></div></div>
+  </div>
+  <div class="two">
+   <div>
+    <div class="field"><label for="f-desc">Description or clue</label><textarea id="f-desc" placeholder="What's the spot? What should finders look for?"></textarea></div>
+    <div class="field"><label for="f-hint">Hint (players see it encoded)</label><input type="text" id="f-hint" placeholder="Look for the mushrooms."><div class="hint-txt">Encoded: <span id="enc2" class="enc" style="display:inline-block;padding:2px 8px">…</span></div></div>
+   </div>
+   <div>
+    <div class="field"><label for="f-cond">Log condition (what the proof photo must show)</label><input type="text" id="f-cond" placeholder="Stand inside the shelter with your phone out."></div>
+    <div class="field"><label for="f-walk">Walking directions (optional, letterbox style)</label><textarea id="f-walk" placeholder="From the gate, walk toward the tallest peak…"></textarea></div>
+    <div class="field"><label for="f-hider">Your player name</label><input type="text" id="f-hider" placeholder="Maestro" autocomplete="nickname"></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="hs" data-s="3" hidden>
+  <div class="card"><h3>Before you send</h3>
+   <label class="check"><input type="checkbox" id="ok1"> Reachable in free roam. No story mission needed to get there.</label>
+   <label class="check"><input type="checkbox" id="ok2"> No story spoilers in the photo, name or text.</label>
+   <label class="check"><input type="checkbox" id="ok3"> My spot photo shows my character holding their phone (or I explained why it can't).</label>
+   <p id="sum" class="meta"></p>
+   <button class="btn" id="submit">Submit for review</button>
+  </div>
+  <div class="preview" id="out" hidden></div>
+ </section>
+ <div class="row" style="margin-top:20px"><button class="btn ghost" id="hprev">Back</button><button class="btn" id="hnext">Next</button></div>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pages/hide.js"></script>
+</body>
+</html>
