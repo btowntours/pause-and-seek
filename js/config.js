@@ -19,5 +19,10 @@ window.PS_CONFIG = {
   submitUrl: '',
 
   // This week's log word. Change it every Monday.
-  logWord: 'PELICAN'
+  logWord: 'PELICAN',
+
+  // Site version, shown small in the top banner. Bump it with every merge to main, and add a line to the change log in settings.html.
+  // While in beta, keep beta: true so it shows as "v0.3 B".
+  version: '0.3',
+  beta: true
 };
