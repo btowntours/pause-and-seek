@@ -3,7 +3,7 @@
 // "Points" tab so scores follow the player and the leaderboard can be shared.
 (function () {
   const RULES = {
-    start: 100,
+    start: 0,          // everyone starts at zero and earns hint points on easy caches first
     // Photohunt hint ladder: what each step reveals and what it costs. Steps are bought in order.
     hints: [
       {key: 'region', label: 'Region', cost: 5},
@@ -27,6 +27,8 @@
   const hintsBought = id => ledger().filter(e => e.kind === 'hint' && e.ref === id).length;
   const hasFound = id => ledger().some(e => e.kind === 'find' && e.ref === id);
   const findValue = c => RULES.findBase + Math.round(RULES.findPerStar * (Number(c.difficulty) + Number(c.terrain)));
+  // Easy starters: low difficulty and terrain, a good first find for new players.
+  const isEasy = c => Number(c.difficulty) <= 1.5 && Number(c.terrain) <= 1.5 && c.status !== 'needs-location';
   const nextHintCost = id => RULES.hints[hintsBought(id)]?.cost ?? null;
 
   // Each entry is also sent to the Sheet's Points tab once the site has its Apps Script (js/data.js).
@@ -39,7 +41,7 @@
     const n = hintsBought(c.id);
     if (n >= maxSteps) return {ok: false, why: 'No more hints for this cache.'};
     const h = RULES.hints[n];
-    if (balance() < h.cost) return {ok: false, why: `You need ${h.cost} points for this hint and have ${balance()}. Find a cache or hide one to earn more.`};
+    if (balance() < h.cost) return {ok: false, why: `You need ${h.cost} points for this hint and have ${balance()}. Find an easy cache to earn hint points.`};
     add('hint', c.id, -h.cost, `${h.label} hint: ${c.name}`);
     return {ok: true, step: n + 1};
   }
@@ -64,5 +66,5 @@
   }
   function reset() { save({ledger: []}); }
 
-  window.PS_POINTS = {RULES, ledger, balance, hintsBought, hasFound, findValue, nextHintCost, buyHint, recordFind, recordHide, recordWord, recordFTF, reset};
+  window.PS_POINTS = {RULES, isEasy, ledger, balance, hintsBought, hasFound, findValue, nextHintCost, buyHint, recordFind, recordHide, recordWord, recordFTF, reset};
 })();

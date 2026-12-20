@@ -77,6 +77,7 @@
        <span><span class="meta">${esc(h.label)}</span><br><span class="val">${i < shown ? esc(hintValue(h.key)) : `Locked · ${h.cost} pts`}</span></span></div>`).join('')}</div>
      ${found ? '<p class="ok res">★ You found it. Every hint is open.</p>'
        : waiting ? '<p class="meta">Hints open once the spot is placed.</p>'
+       : n < maxHints && P.balance() < next.cost ? `<button class="btn" id="buy" disabled>🔒 Hint ${n + 1}: ${esc(next.label)} (${next.cost} pts)</button><p class="note">You have ${P.balance()} points. Find an easy cache to earn hint points. <a href="index.html?f=easy">Easy starters</a></p>`
        : n < maxHints ? `<button class="btn" id="buy">Buy hint ${n + 1}: ${esc(next.label)} (−${next.cost} pts)</button><p class="note">You have ${P.balance()} points. Fewer hints, more points left.</p>`
        : '<p class="meta">That\'s every hint for this one.</p>'}
      <p class="res no" id="buymsg" aria-live="polite"></p></div>`;
