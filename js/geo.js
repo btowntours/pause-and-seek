@@ -33,21 +33,6 @@
       key: `${AW[c]} ${BW[r]}${d ? ' ' + d : ''}`.toLowerCase()};
   }
 
-  // ---- 1 km lettered grid squares, land area only (A-N west to east, 1-18 north to south).
-  const GX = -10000, GY = 9500, GS = 1000, COLS = 14, ROWS = 18, LET = 'ABCDEFGHIJKLMN';
-  function grid(x, y) {
-    const c = Math.floor((x - GX) / GS), r = Math.floor((GY - y) / GS);
-    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
-    return `${LET[c]}-${r + 1}`;
-  }
-  function parseGrid(s) {
-    const m = String(s).trim().toUpperCase().match(/^([A-N])\s*-?\s*(\d{1,2})$/);
-    if (!m) return null;
-    const c = LET.indexOf(m[1]), r = +m[2] - 1;
-    if (r < 0 || r >= ROWS) return null;
-    return {x: GX + (c + .5) * GS, y: GY - (r + .5) * GS};
-  }
-
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   // The search circle is drawn around a point that is nudged away from the real spot,
@@ -59,7 +44,7 @@
     return {x: c.x + Math.cos(ang) * c.radius * k, y: c.y + Math.sin(ang) * c.radius * k};
   }
 
-  window.PS_GEO = {Z0, address, parseAddress, grid, parseGrid, dist, fuzz, AW, BW, GX, GY, GS, COLS, ROWS, LET,
+  window.PS_GEO = {Z0, address, parseAddress, dist, fuzz, AW, BW, AX, AY,
     toLL: (x, y) => L.latLng(-(16384 - y) / Z0, (x + 16384) / Z0),
     fromLL: ll => ({x: ll.lng * Z0 - 16384, y: 16384 + ll.lat * Z0})};
 })();

@@ -136,3 +136,34 @@ th{font-size:14px;color:var(--soft);font-weight:600}
  #readout{bottom:8px;font-size:14px}
 }
 @media(max-width:600px){nav{width:100%;flex-wrap:wrap;padding-bottom:6px}nav a{padding:0 10px;min-height:40px}}
+/* score badge */
+nav a.score{background:rgba(255,255,255,.1);color:#ffd36b}
+nav a.score[aria-current=page]{background:var(--accent);color:#fff}
+/* gallery */
+.gal-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:start}
+.wallet{text-align:center;min-width:150px}.wallet b{display:block;font:700 46px/1 "Barlow Condensed",sans-serif;color:var(--acc-ink)}.wallet a{font-size:14px}
+.gal-filters{padding:16px 0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.shot{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit}
+.shot:hover,.shot:focus-visible{border-color:var(--accent)}
+.shot-img{display:block;position:relative;aspect-ratio:16/9;background:#0f3a42}
+.shot-img img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;left:8px;top:8px;font-weight:700;font-size:13px;padding:2px 10px;border-radius:99px}
+.badge.found{background:#ffc400;color:#3a2a00}.badge.wait{background:#8a8f93;color:#fff}
+.shot-body{display:block;padding:10px 12px}.shot-body b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+/* hint ladder */
+.ladder{display:grid;gap:8px;margin:12px 0}
+.rung{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.rung .num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 18px "Barlow Condensed",sans-serif;background:var(--line);color:var(--soft)}
+.rung.open .num{background:var(--top);color:#fff}
+.rung .val{font:700 21px "Barlow Condensed",sans-serif}
+.rung.locked .val{color:var(--soft);font:500 15px Barlow,sans-serif}
+/* map labels and grid */
+.plabel{color:#fff;font:600 13px/1.1 Barlow,sans-serif;text-shadow:0 0 3px #0b2a30,0 0 6px #0b2a30;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none;text-align:center}
+.plabel.big{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;color:#f2dcae}
+.plabel.water{color:#cfefff;font-style:italic}
+.gword{color:#fff;font:600 12px Barlow,sans-serif;background:rgba(10,30,34,.75);padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none}
+.gword.col{transform:translateX(-50%)}.gword.row{transform:translateY(-50%)}
+@media(max-width:700px){.gal-head{grid-template-columns:1fr}}
+.rated{margin:12px 0 0;font-size:14px;padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:inline-block}
+.chip[aria-pressed=true]::before{content:'✓'}

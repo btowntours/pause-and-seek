@@ -6,6 +6,7 @@
   const rot13 = s => s.replace(/[a-z]/gi, c => { const b = c <= 'Z' ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - b + 13) % 26 + b); });
 
   const TYPES = {
+    Photohunt: {c: '#e0603a', k: '📷', d: 'Just the photo. Work out where it was taken. Hints cost points: region, town, 100 m address, exact address.'},
     Traditional: {c: '#2e9e5b', k: 'T', d: 'One spot, one photo clue. Go there and match the photo.'},
     Multi: {c: '#f08a24', k: 'M', d: 'Several stages. Each spot gives you the clue to the next.'},
     Mystery: {c: '#2f6fd6', k: '?', d: 'Solve a puzzle from signs, stores or radio to get the real spot.'},
@@ -16,18 +17,20 @@
   const typeOf = t => TYPES[t] || {c: '#8a8f93', k: '•', d: ''};
 
   // ---- header and footer ----
-  const NAV = [['index.html', 'Map'], ['hide.html', 'Hide a cache'], ['log.html', 'Log a find'], ['help.html', 'Player help'], ['review.html', 'Reviewers']];
+  const NAV = [['index.html', 'Photohunts'], ['map.html', 'Map'], ['hide.html', 'Hide a cache'], ['log.html', 'Log a find'], ['help.html', 'Help']];
+  const CREDIT = 'Map art by the fan site <a href="https://gtadb.org">gtadb.org</a>, shared freely under a <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons</a> license. Not made by us or Rockstar.';
   function chrome() {
     const here = location.pathname.split('/').pop() || 'index.html';
     const top = document.createElement('div');
     top.innerHTML = `<div class="beta">Private beta. Hide and Log forms show what they would send; nothing is saved yet.</div>
 <header class="top"><a class="logo" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#ff5c4d" stroke-width="3" stroke-dasharray="5 4"/><path d="M17 7c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12c0-4-3-7-7-7z" fill="#f2dcae"/><circle cx="17" cy="14" r="3" fill="#0f3a42"/></svg><span>Pause &amp; Seek<small>Caching Leonida Style</small></span></a>
-<nav aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${h === here || (here === 'cache.html' && h === 'index.html') ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></header>`;
+<nav aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${h === here || (here === 'cache.html' && h === 'index.html') ? ' aria-current="page"' : ''}>${t}</a>`).join('')}<a href="points.html" class="score"${here === 'points.html' ? ' aria-current="page"' : ''} title="Your points"><span aria-hidden="true">★</span> <b id="ps-score">${PS_POINTS.balance()}</b> pts</a></nav></header>`;
     document.body.prepend(...top.children);
+    document.addEventListener('ps-points', () => { const b = document.getElementById('ps-score'); if (b) b.textContent = PS_POINTS.balance(); });
     if (!document.body.classList.contains('full')) {
       const f = document.createElement('footer');
       f.className = 'foot';
-      f.innerHTML = `Fan project, not affiliated with or endorsed by Rockstar Games. Map tiles from <a href="https://map.gtadb.org">gtadb.org</a> (CC BY 4.0). <a href="credits.html">Credits</a> · <a href="help.html">Player help</a>`;
+      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a>`;
       document.body.append(f);
     }
   }
@@ -39,7 +42,7 @@
     L.tileLayer('tiles/{z}/{x}_{y}.jpg', {tileSize: 1024, minZoom: -1, maxZoom: 8, minNativeZoom: 0, maxNativeZoom: 5, noWrap: true,
       errorTileUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQn7ABAAJhAXAiq59lAAAAAElFTkSuQmCC',
       bounds: L.latLngBounds(G.toLL(-16384, -16384), G.toLL(16384, 16384)),
-      attribution: '<a href="https://map.gtadb.org">gtadb.org</a> (CC BY 4.0)'}).addTo(map);
+      attribution: CREDIT}).addTo(map);
     return map;
   }
   function pinIcon(c, label) {
@@ -69,11 +72,11 @@
   // nearest other cache (real spots), for spacing checks. A Mystery's posted point isn't a real spot, so it's skipped.
   function nearest(p, caches, skipId) {
     let best = null;
-    for (const c of caches) { if (c.id === skipId || c.type === 'Mystery') continue; const d = G.dist(p, c); if (!best || d < best.d) best = {c, d}; }
+    for (const c of caches) { if (c.id === skipId || c.type === 'Mystery' || c.status === 'needs-location') continue; const d = G.dist(p, c); if (!best || d < best.d) best = {c, d}; }
     return best;
   }
 
-  window.PS = {$, esc, rot13, TYPES, typeOf, chrome, makeMap, pinIcon, circleFor, shown, dots, checkAnswer, nearest,
+  window.PS = {CREDIT, $, esc, rot13, TYPES, typeOf, chrome, makeMap, pinIcon, circleFor, shown, dots, checkAnswer, nearest,
     fmtM: m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m'};
   document.addEventListener('DOMContentLoaded', chrome);
 })();

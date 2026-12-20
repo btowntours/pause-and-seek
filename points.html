@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Your points</title>
+</head>
+<body>
+<main class="wrap">
+ <div class="gal-head">
+  <div><h1>Your points</h1>
+   <p class="lead">Everyone starts with <b class="r-start">100</b> points to spend. Hints cost points, finds earn them, and so does hiding caches other players enjoy. Use fewer hints, keep more points.</p></div>
+  <div class="card wallet"><div class="meta">Balance</div><b id="bal">100</b></div>
+ </div>
+ <div class="two" style="margin-top:20px">
+  <div class="card"><h2 style="margin-bottom:10px">How points work</h2>
+   <table><tbody id="rules"></tbody></table>
+   <p class="note">Beta: your points are kept in this browser only. Once the site has its Google Sheet, points will follow your player name to any device, and there'll be a leaderboard.</p>
+  </div>
+  <div class="card"><h2 style="margin-bottom:10px">History</h2>
+   <div id="hist"></div>
+   <div class="row" style="margin-top:12px"><button class="btn ghost" id="reset">Start over</button><button class="btn" id="reset2" hidden>Yes, reset my points</button></div>
+  </div>
+ </div>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/points.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pages/points.js"></script>
+</body>
+</html>

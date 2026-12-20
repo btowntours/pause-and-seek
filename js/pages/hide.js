@@ -27,28 +27,34 @@
   }
 
   // pin
-  let pin = null, mk = null, circ = null, radius = 100;
+  let pin = null, mk = null, circ = null, radius = 100, place = {region: '', town: ''};
   function setPin(p) {
     pin = {x: Math.round(p.x), y: Math.round(p.y)};
     const ll = G.toLL(pin.x, pin.y);
     mk ? mk.setLatLng(ll) : mk = L.marker(ll, {icon: PS.pinIcon({type: htype})}).addTo(pinmap);
     circ ? circ.setLatLng(ll).setRadius(radius / G.Z0) : circ = L.circle(ll, {radius: radius / G.Z0, color: '#ff5c4d', weight: 2, fillOpacity: .1, interactive: false}).addTo(pinmap);
     $('pinaddr').textContent = G.address(pin.x, pin.y) || 'Off the map';
-    const g = G.grid(pin.x, pin.y); $('pingrid').textContent = g ? 'Grid square ' + g : 'Open water, outside the lettered grid';
+    const here = {...pin};
+    Promise.all([PS_DATA.nearestRegion(here), PS_DATA.nearestTown(here)]).then(([r, t]) => {
+      if (pin.x !== here.x || pin.y !== here.y) return;
+      place = {region: r?.name || '', town: t?.name || ''};
+      $('pinplace').textContent = place.town ? `Near ${place.town}, ${place.region}. A reviewer double-checks these for the hints.` : '';
+    }).catch(() => {});
     const n = PS.nearest(pin, all);
     const okSp = !n || n.d >= cfg.spacingMetres;
     $('nearby').innerHTML = n ? `${okSp ? '<span class="ok">✓ Spacing OK.</span>' : '<span class="no">✗ Too close.</span>'} Nearest cache is <b>${esc(n.c.name)}</b>, ${PS.fmtM(n.d)} away. Caches need 0.1 mile (${cfg.spacingMetres} m) between them, same as geocaching.`
       : 'No other caches yet.';
   }
   pinmap.on('click', e => setPin(G.fromLL(e.latlng)));
-  function go() { const p = G.parseAddress($('goto').value) || G.parseGrid($('goto').value); if (!p) return; setPin(p); pinmap.flyTo(G.toLL(p.x, p.y), p.full ? 6 : 4); }
+  function go() { const p = G.parseAddress($('goto').value); if (!p) return; setPin(p); pinmap.flyTo(G.toLL(p.x, p.y), p.full ? 6 : 4); }
   $('gobtn').addEventListener('click', go); $('goto').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   $('circ').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('circ').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); radius = parseInt(b.textContent); if (pin) setPin(pin); });
 
   // details
-  let htype = 'Traditional', hd = 1.5, ht = 1.5;
+  let htype = 'Photohunt', hd = 1.5, ht = 1.5;
+  const syncType = () => { const h = htype === 'Photohunt'; $('circfield').hidden = h; $('huntnote').hidden = !h; if (circ) circ.setStyle({opacity: h ? 0 : 1, fillOpacity: h ? 0 : .1}); };
   $('types').innerHTML = Object.entries(TYPES).map(([k, v]) => `<button type="button" aria-pressed="${k === htype}" data-k="${esc(k)}"><i class="tdot" style="background:${v.c}"></i><b>${esc(k)}</b><small>${esc(v.d)}</small></button>`).join('');
-  $('types').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; htype = b.dataset.k; $('types').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (mk) mk.setIcon(PS.pinIcon({type: htype})); });
+  $('types').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; htype = b.dataset.k; $('types').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (mk) mk.setIcon(PS.pinIcon({type: htype})); syncType(); });
   const half = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
   for (const [id, get, set] of [['sd', () => hd, v => hd = v], ['st', () => ht, v => ht = v]]) {
     $(id).innerHTML = half.map(v => `<button type="button" aria-pressed="${v === get()}">${v}</button>`).join('');
@@ -61,7 +67,8 @@
     const fileInfo = f => f ? {name: f.name, sizeKB: Math.round(f.size / 1024), type: f.type} : null;
     return {
       name: $('f-name').value.trim(), type: htype, difficulty: hd, terrain: ht,
-      x: pin?.x ?? null, y: pin?.y ?? null, address: pin ? G.address(pin.x, pin.y) : null, radius,
+      x: pin?.x ?? null, y: pin?.y ?? null, address: pin ? G.address(pin.x, pin.y) : null, radius: htype === 'Photohunt' ? null : radius,
+      region: place.region, town: place.town, collectible: $('f-coll').checked, status: $('f-coll').checked ? 'private' : 'pending review',
       clue: $('f-desc').value.trim(), hint: $('f-hint').value.trim(), logCondition: $('f-cond').value.trim(),
       walkingDirections: $('f-walk').value.trim(), hider: $('f-hider').value.trim(),
       spotPhoto: fileInfo(files.spotPhoto), pauseMap: fileInfo(files.pauseMap),
@@ -85,11 +92,13 @@
     const r = record(), m = missing(r); summary();
     if (m.length) return;
     const res = await PS_DATA.submitHide(r);
+    const earned = PS_POINTS.recordHide(r.name);
     $('out').hidden = false;
     $('out').innerHTML = res.preview
-      ? `<p class="banner">Preview only. This is what would go to the review queue. Nothing was sent.</p><pre>${esc(JSON.stringify(res.record, null, 2))}</pre><p class="note">Photos would be uploaded to the site's Google Drive folder; here only their names and sizes are shown.</p>`
+      ? `<p class="banner">Preview only. This is what would go to the review queue. Nothing was sent.</p><pre>${esc(JSON.stringify(res.record, null, 2))}</pre><p class="note">Photos would be uploaded to the site's Google Drive folder; here only their names and sizes are shown.</p>${earned ? `<p class="ok res">+${earned} points for hiding a cache. (Beta pays now; later it's paid when a reviewer publishes it.)</p>` : ''}`
       : `<p class="banner">Sent to the review queue. A reviewer will check it, usually within a day.</p>`;
     $('out').scrollIntoView({behavior: 'smooth'});
   });
+  syncType();
   show(0);
 })();
