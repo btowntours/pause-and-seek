@@ -15,6 +15,8 @@ A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) 
 | Points | Every point a player earns or spends: hints, finds, hides, hidden word, first to find | The site |
 | Reports | Report button on cache pages | Cache page |
 | Leaderboard | Points earned per player (a formula over Points). The site's own leaderboard (`?tab=leaderboard`) is worked out by the script from Logs and Caches instead | Automatic |
+| Players | Each player name and the browser that claimed it first. To let a player move to a new phone, change the `device` on their row (look up the new browser's id in the Points or Logs tab after they send something from it) | The script |
+| Staff | Reviewer names and their secret codes. Add a name, then run `makeStaffCodes` in the script editor to give it a code. Reviewers type the code into Settings | You |
 | Hidden words | One row per week: `word`, `page`, `selector`, `how`. Row 2 is the week starting Mon Dec 21, 2026, row 3 the next, and so on; when the list runs out it starts again at the top. The `week` column is just a reminder | You |
 
 Caches columns:
@@ -42,6 +44,7 @@ A new hide lands in **Hides**. To publish it, add a row to **Caches** with its d
 
 ## What the script checks
 
+- Player names: the first browser to use a name keeps it; anyone else gets "That player name is taken". Staff names work from any browser with the right staff code.
 - Every field: known cache, known log type and report reason, player names (letters, numbers, spaces and `. _ ' -`, up to 30), text lengths, difficulty and terrain 1 to 5 in halves, pins inside the map.
 - Photos: JPEG, PNG or WebP only, at most 450 KB each (the site shrinks them to about 200 KB first).
 - Points are worked out by the script, never taken from the browser: a find pays 20 + 10 per star once per player, first to find +25, the hidden word +15 once a week, a hide +50 once per name (beta), and a hint costs its price only if the browser's balance in Points covers it.

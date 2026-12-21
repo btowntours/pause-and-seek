@@ -47,6 +47,9 @@
   }
   // The player name last typed into a Log or Hide form, remembered in this browser.
   const getPlayer = () => { try { return localStorage.getItem('ps-player') || ''; } catch (e) { return ''; } };
+  // Reviewers type their staff code into Settings once per browser; the Sheet checks it.
+  const staffCode = () => { try { return localStorage.getItem('ps-staff') || ''; } catch (e) { return ''; } };
+  const setStaffCode = c => { try { c ? localStorage.setItem('ps-staff', c) : localStorage.removeItem('ps-staff'); } catch (e) {} };
   const setPlayer = n => { try { if (n) localStorage.setItem('ps-player', n); } catch (e) {} };
 
   // One call to the Sheet per page: the public cache list, this browser's points and earned hints,
@@ -123,6 +126,7 @@
   // Photo fields can be File objects; they're shrunk and uploaded (or, in preview, listed by name and size).
   async function submit(kind, payload) {
     const record = {form: kind, ...payload, device: device()};
+    const sc = staffCode(); if (sc) record.staffCode = sc;
     if (record.player || record.hider) setPlayer(record.player || record.hider);
     if (!record.player && kind !== 'hide') record.player = getPlayer();
     const live = !!cfg.submitUrl;
@@ -159,7 +163,7 @@
     return best;
   }
 
-  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, reveal, online, hiddenWord, loadState,
+  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, reveal, online, hiddenWord, loadState,
     submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p),
     buyHint: id => submit('hint', {cacheId: id}), checkAnswer: (id, key) => submit('answer', {cacheId: id, key})};
 })();

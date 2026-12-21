@@ -26,11 +26,10 @@ window.PS_CONFIG = {
   // Hiding rule: you must find this many caches of a type before you can hide one of that type.
   // The Sheet checks this again when a hide is sent.
   unlockFinds: 2,
-  // Player names exempt from that rule (the owner and reviewers). Beta only: names aren't verified yet.
-  staff: ['Maestro'],
+  // Reviewers skip that rule with a staff code (Settings page); the codes live in the Sheet's Staff tab.
 
   // Site version, shown small in the top banner. Bump it with every merge to main, and add a line to the change log in settings.html.
-  // While in beta, keep beta: true so it shows as "v0.11 B".
-  version: '0.11',
+  // While in beta, keep beta: true so it shows as "v0.12 B".
+  version: '0.12',
   beta: true
 };
