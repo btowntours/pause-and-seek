@@ -14,7 +14,7 @@
 // POST {form: 'log' | 'hide' | 'report' | 'hint' | 'answer', device, ...}
 
 // The Pause & Seek Sheet. Opening it by id lets this run as a bound or a standalone script.
-const SHEET_ID = '1PeFec1d0bRGq3RHRz1xXFgWUootGqqBYo-WK4d4PBsQ';
+const SHEET_ID = '1db-470lJ-rZiomts2mjizsqmLCbrutSIXek7geh77ow';
 const book = () => SpreadsheetApp.openById(SHEET_ID);
 const PHOTO_FOLDER = 'Pause & Seek photos';
 
