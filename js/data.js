@@ -51,6 +51,15 @@
   const staffCode = () => { try { return localStorage.getItem('ps-staff') || ''; } catch (e) { return ''; } };
   const setStaffCode = c => { try { c ? localStorage.setItem('ps-staff', c) : localStorage.removeItem('ps-staff'); } catch (e) {} };
   const setPlayer = n => { try { if (n) localStorage.setItem('ps-player', n); } catch (e) {} };
+  // The save code the Sheet handed this browser when its player name was claimed. Shown once, kept here
+  // so Settings can show it again. The Sheet keeps only a scrambled copy, so it can't be looked up.
+  const saveCode = () => { try { return JSON.parse(localStorage.getItem('ps-save') || 'null'); } catch (e) { return null; } };
+  const keepSave = (player, code) => { try { localStorage.setItem('ps-save', JSON.stringify({player, code})); } catch (e) {} };
+  // One-time card for a brand-new save code.
+  const saveCard = (code, player) => `<div class="card savecard"><h2>Your save code</h2>
+    <p class="savecode">${PS.esc(code)}</p>
+    <p><b>Screenshot this or write it down.</b> It's the only way to use the name <b>${PS.esc(player)}</b> on another phone or browser, or after you clear this one. Type your name and this code on the <a href="settings.html#player">Settings</a> page there, and your points come with you.</p>
+    <p class="note">We keep only a scrambled copy, so we can't look it up or reset it. Lose it, and you'll pick a new name.</p></div>`;
 
   // One call to the Sheet per page: the public cache list, this browser's points and earned hints,
   // and the hidden word if it's on this page. Exact spots and hint answers never sit in a public file:
@@ -137,6 +146,9 @@
       const r = await fetch(cfg.submitUrl, {method: 'POST', body: JSON.stringify(record)});
       const text = await r.text();
       let data = {}; try { data = JSON.parse(text); } catch (e) {}
+      // Right save code from a new browser: carry on as that player's browser.
+      if (data.adoptDevice) { try { localStorage.setItem('ps-device', data.adoptDevice); } catch (e) {} }
+      if (data.saveCode) keepSave(record.player || record.hider, data.saveCode);
       if (data.me) useMe(data.me);
       return {preview: false, record, ok: r.ok && data.ok === true, data};
     } catch (e) {
@@ -163,7 +175,8 @@
     return best;
   }
 
-  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, reveal, online, hiddenWord, loadState,
+  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, saveCode, saveCard, reveal, online, hiddenWord, loadState,
     submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p),
-    buyHint: id => submit('hint', {cacheId: id}), checkAnswer: (id, key) => submit('answer', {cacheId: id, key})};
+    buyHint: id => submit('hint', {cacheId: id}),
+    restore: async (player, code) => { const r = await submit('restore', {player, saveCode: code}); if (r.ok) { setPlayer(r.data.player); keepSave(r.data.player, code); } return r; }, checkAnswer: (id, key) => submit('answer', {cacheId: id, key})};
 })();

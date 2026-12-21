@@ -106,12 +106,12 @@
     $('submit').disabled = true;
     const res = await PS_DATA.submitHide(r);
     $('submit').disabled = false;
-    if (!res.preview && !res.ok) { $('sum').textContent = res.data?.error || 'Sorry, it didn\'t go through. Check your connection and try again.'; return; }
+    if (!res.preview && !res.ok) { $('sum').innerHTML = esc(res.data?.error || 'Sorry, it didn\'t go through. Check your connection and try again.').replace('Settings page', '<a href="settings.html#player">Settings page</a>'); return; }
     const earned = res.data?.earned?.hide || 0;
     $('out').hidden = false;
     $('out').innerHTML = res.preview
       ? `<p class="banner">Preview only. This is what would go to the review queue. Nothing was sent.</p><pre>${esc(JSON.stringify(res.record, null, 2))}</pre><p class="note">Photos would be uploaded to the site's Google Drive folder; here only their names and sizes are shown.</p>`
-      : `<p class="banner">Sent to the review queue. A reviewer will check it, usually within a day.</p>${earned ? `<p class="ok res">+${earned} points for hiding a cache. (Beta pays now; later it's paid when a reviewer publishes it.)</p>` : ''}`;
+      : (res.data?.saveCode ? PS_DATA.saveCard(res.data.saveCode, r.hider) : '') + `<p class="banner">Sent to the review queue. A reviewer will check it, usually within a day.</p>${earned ? `<p class="ok res">+${earned} points for hiding a cache. (Beta pays now; later it's paid when a reviewer publishes it.)</p>` : ''}`;
     $('out').scrollIntoView({behavior: 'smooth'});
   });
   syncType();

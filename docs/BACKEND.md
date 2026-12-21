@@ -15,7 +15,7 @@ A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) 
 | Points | Every point a player earns or spends: hints, finds, hides, hidden word, first to find | The site |
 | Reports | Report button on cache pages | Cache page |
 | Leaderboard | Points earned per player (a formula over Points). The site's own leaderboard (`?tab=leaderboard`) is worked out by the script from Logs and Caches instead | Automatic |
-| Players | Each player name and the browser that claimed it first. To let a player move to a new phone, change the `device` on their row (look up the new browser's id in the Points or Logs tab after they send something from it) | The script |
+| Players | Each player name, the browser that claimed it first, and `codeHash`, a scrambled copy of the player's save code. Players move to a new browser themselves (Settings: name + save code). There's no recovery for a lost code: the player picks a new name. Deleting a row frees the name | The script |
 | Staff | Reviewer names and their secret codes. Add a name, then run `makeStaffCodes` in the script editor to give it a code. Reviewers type the code into Settings | You |
 | Hidden words | One row per week: `word`, `page`, `selector`, `how`. Row 2 is the week starting Mon Dec 21, 2026, row 3 the next, and so on; when the list runs out it starts again at the top. The `week` column is just a reminder | You |
 

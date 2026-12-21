@@ -30,6 +30,6 @@ window.PS_CONFIG = {
 
   // Site version, shown small in the top banner. Bump it with every merge to main, and add a line to the change log in settings.html.
   // While in beta, keep beta: true so it shows as "v0.12 B".
-  version: '0.12',
+  version: '0.13',
   beta: true
 };

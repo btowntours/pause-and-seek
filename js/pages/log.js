@@ -27,13 +27,13 @@
     $('logbtn').disabled = true;
     const res = await PS_DATA.submitLog(rec);
     $('logbtn').disabled = false;
-    if (!res.preview && !res.ok) { $('lmiss').textContent = res.data?.error || 'Sorry, the log didn\'t go through. Check your connection and try again.'; return; }
+    if (!res.preview && !res.ok) { $('lmiss').innerHTML = PS.esc(res.data?.error || 'Sorry, the log didn\'t go through. Check your connection and try again.').replace('Settings page', '<a href="settings.html#player">Settings page</a>'); return; }
     const e = res.data?.earned || {}, w = res.data?.word;
     $('out').hidden = false;
     const bonusMsg = w === 'ok' ? `<p class="ok res">🦩 Hidden word bonus: +${e.word} points!</p>` : w === 'already' ? '<p class="meta">You already got this week\'s hidden word bonus.</p>' : w === 'wrong' ? '<p class="meta">That\'s not this week\'s hidden word. Keep looking!</p>' : '';
     $('out').innerHTML = (res.preview
       ? `<p class="banner">Preview only. This is what would be posted. Nothing was sent.</p><pre>${esc(JSON.stringify(res.record, null, 2))}</pre>`
-      : `<p class="banner">Logged! The hider gets your proof photo.</p>${e.find ? `<p class="ok res">★ +${e.find} points! Your balance is ${PS_POINTS.balance()}.</p>` : ''}${e.ftf ? `<p class="ok res">🥇 First to find! +${e.ftf} bonus points.</p>` : ''}`) + bonusMsg;
+      : (res.data?.saveCode ? PS_DATA.saveCard(res.data.saveCode, rec.player) : '') + `<p class="banner">Logged! The hider gets your proof photo.</p>${e.find ? `<p class="ok res">★ +${e.find} points! Your balance is ${PS_POINTS.balance()}.</p>` : ''}${e.ftf ? `<p class="ok res">🥇 First to find! +${e.ftf} bonus points.</p>` : ''}`) + bonusMsg;
     $('out').scrollIntoView({behavior: 'smooth'});
   });
 })();
