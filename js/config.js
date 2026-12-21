@@ -17,7 +17,7 @@ window.PS_CONFIG = {
   // and saves logs, hides, reports, points and photos. Leave empty to keep the forms in preview mode:
   // they show what would be sent and send nothing.
   // Sheet: https://docs.google.com/spreadsheets/d/1db-470lJ-rZiomts2mjizsqmLCbrutSIXek7geh77ow/edit
-  submitUrl: 'https://script.google.com/macros/s/AKfycby5Ukft-1ZaVczhfvT6gEDw9SwqBMzz9nmHm-XL0kQEBfhi0Xw5KSzLJJGMUxg6hDtl/exec',
+  submitUrl: 'https://script.google.com/macros/s/AKfycbzWcof4dQB-UvVqLJanCbmumvjum7KzDoM9qH4JcyaEUB7tIq4k7t-eVEnhV7nthtJdOw/exec',
 
   // Hidden word game: each Monday a new Florida-flavored word hides somewhere on the site, and players
   // who type it into a log get bonus points once a week. The words and their spots live in the Google
@@ -30,7 +30,7 @@ window.PS_CONFIG = {
   staff: ['Maestro'],
 
   // Site version, shown small in the top banner. Bump it with every merge to main, and add a line to the change log in settings.html.
-  // While in beta, keep beta: true so it shows as "v0.10 B".
-  version: '0.10',
+  // While in beta, keep beta: true so it shows as "v0.11 B".
+  version: '0.11',
   beta: true
 };
