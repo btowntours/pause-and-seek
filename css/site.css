@@ -163,7 +163,7 @@ nav a.score[aria-current=page]{background:var(--accent);color:#fff}
 .plabel.big{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;color:#f2dcae}
 .plabel.water{color:#cfefff;font-style:italic}
 .gword{color:#fff;font:600 12px Barlow,sans-serif;background:rgba(10,30,34,.75);padding:1px 6px;border-radius:6px;white-space:nowrap;pointer-events:none}
-.gword.col{transform:translateX(-50%)}.gword.row{transform:translateY(-50%)}
+.gword.col{transform:translateX(-50%)}.gword.sq{background:#ffb020;color:#1a1a1a;font-weight:700;transform:translate(-50%,-120%)}.gword.row{transform:translateY(-50%)}
 @media(max-width:700px){.gal-head{grid-template-columns:1fr}}
 .rated{margin:12px 0 0;font-size:14px;padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:inline-block}
 .chip[aria-pressed=true]::before{content:'✓'}
