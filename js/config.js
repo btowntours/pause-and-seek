@@ -16,7 +16,7 @@ window.PS_CONFIG = {
   // The Sheet's Apps Script web app (apps-script/Code.gs, Deploy > Web app). It reads the Caches tab
   // and saves logs, hides, reports, points and photos. Leave empty to keep the forms in preview mode:
   // they show what would be sent and send nothing.
-  // Sheet: https://docs.google.com/spreadsheets/d/1PeFec1d0bRGq3RHRz1xXFgWUootGqqBYo-WK4d4PBsQ/edit
+  // Sheet: https://docs.google.com/spreadsheets/d/1db-470lJ-rZiomts2mjizsqmLCbrutSIXek7geh77ow/edit
   submitUrl: 'https://script.google.com/macros/s/AKfycby5Ukft-1ZaVczhfvT6gEDw9SwqBMzz9nmHm-XL0kQEBfhi0Xw5KSzLJJGMUxg6hDtl/exec',
 
   // Hidden word game: each Monday a new Florida-flavored word hides somewhere on the site, and players
