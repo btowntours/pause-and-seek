@@ -1,7 +1,7 @@
 # The Pause & Seek Google Sheet
 
-The site's data lives in the Google Sheet **Pause & Seek** in Maestro's Drive:
-https://docs.google.com/spreadsheets/d/1PeFec1d0bRGq3RHRz1xXFgWUootGqqBYo-WK4d4PBsQ/edit
+The site's data lives in the Google Sheet **Pause & Seek** in the Sheetcake Apps Google account (the project account, not a personal one):
+https://docs.google.com/spreadsheets/d/1db-470lJ-rZiomts2mjizsqmLCbrutSIXek7geh77ow/edit
 
 A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) is the go-between: the site reads the Caches tab through it and sends everything else to it. Only `js/config.js` needs to know its address (`submitUrl`).
 
@@ -55,7 +55,7 @@ Photos are shrunk in the browser to about 200 KB (at most 1600 px) and saved by 
 
 ## Setting up the script (one time)
 
-1. Open the Sheet. Menu **Extensions > Apps Script**.
+1. Signed in as the Sheetcake Apps account, open script.google.com and make a new project (or use the Sheet's **Extensions > Apps Script**).
 2. Delete what's in the editor, paste all of `apps-script/Code.gs`, and press the save icon.
 3. In the function box at the top pick **setup**, press **Run**, and allow the permissions it asks for (Google will warn the app isn't verified: **Advanced > Go to … (unsafe)**; it's your own script).
 4. **Deploy > New deployment**. Gear icon > **Web app**. Execute as **Me**, Who has access **Anyone**. **Deploy**, then copy the **Web app URL**.
