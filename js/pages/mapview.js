@@ -113,7 +113,7 @@
   });
 
   // address readout, drop a point, copy, go-to box
-  const rc = $('rc'), msg = $('msg'); let last = null, drop = null;
+  const rc = $('rc'), msg = $('msg'); let last = null, drop = null, sqBox = null;
   const show = ll => { const p = G.fromLL(ll); rc.textContent = G.address(p.x, p.y) || 'Off the map'; return p; };
   map.on('mousemove', e => { if (!drop) show(e.latlng); });
   function place(ll) { drop ? drop.setLatLng(ll) : drop = L.circleMarker(ll, {radius: 7, color: '#fff', weight: 3, fillColor: '#ff5c4d', fillOpacity: 1, interactive: false}).addTo(map); }
@@ -126,7 +126,18 @@
     const p = G.parseAddress($('goto').value);
     if (!p) { msg.textContent = 'Try an address like Knockoff Hitchhiker 85, or just Knockoff Hitchhiker for the ' + G.len(100) + ' square.'; return; }
     const ll = G.toLL(p.x, p.y); last = p; show(ll); place(ll);
-    map.flyTo(ll, p.full ? 7 : 5, {duration: .8}); msg.textContent = 'Jumped to ' + G.address(p.x, p.y, !!p.full);
+    // a word pair alone is a 100 m square: outline it and turn the grid on, so you can see its edges
+    if (sqBox) { sqBox.remove(); sqBox = null; }
+    if (!p.full) {
+      const name = G.address(p.x, p.y, false);
+      sqBox = L.layerGroup([
+        L.rectangle([G.toLL(p.x - 50, p.y + 50), G.toLL(p.x + 50, p.y - 50)], {color: '#ffb020', weight: 3, fillColor: '#ffb020', fillOpacity: .1, interactive: false}),
+        L.marker(G.toLL(p.x, p.y + 50), {interactive: false, keyboard: false, icon: L.divIcon({className: '', iconSize: null, html: `<div class="gword sq">${esc(name)}</div>`})})
+      ]).addTo(map);
+      if (!gridOn) { gridOn = true; $('gridbtn').setAttribute('aria-pressed', 'true'); }
+    }
+    map.flyTo(ll, p.full ? 7 : 6, {duration: .8});
+    msg.textContent = p.full ? 'Jumped to ' + G.address(p.x, p.y) : 'Jumped to the ' + G.address(p.x, p.y, false) + ' square (' + G.len(100) + ' on each side). It\'s outlined in orange.';
   }
   $('gobtn').addEventListener('click', go);
   $('goto').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
