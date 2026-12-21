@@ -55,7 +55,7 @@
   const syncType = () => { const h = htype === 'Photohunt'; $('circfield').hidden = h; $('huntnote').hidden = !h; if (circ) circ.setStyle({opacity: h ? 0 : 1, fillOpacity: h ? 0 : .1}); };
   // Hiding rule: find cfg.unlockFinds caches of a type before hiding one. Staff are exempt.
   const plural = (n, t) => n === 1 ? t : t === 'Mystery' ? 'Mysteries' : /x$/.test(t) ? t + 'es' : t + 's';
-  const isStaff = () => (cfg.staff || []).some(n => n.toLowerCase() === $('f-hider').value.trim().toLowerCase());
+  const isStaff = () => !!PS_DATA.staffCode(); // the Sheet checks the code when the hide is sent
   // A type with too few listed caches to find stays open, so someone can hide the first ones.
   const listed = t => all.filter(c => c.type === t && c.status === 'published').length;
   const need = t => isStaff() || listed(t) < (cfg.unlockFinds ?? 2) ? 0 : Math.max(0, (cfg.unlockFinds ?? 2) - (PS_POINTS.findsByType(all)[t] || 0));
