@@ -42,8 +42,7 @@
       place = {region: r?.name || '', town: t?.name || ''};
       $('pinplace').textContent = place.town ? `Near ${place.town}, ${place.region}. A reviewer double-checks these for the hints.` : '';
     }).catch(() => {});
-    const n = PS.nearest(pin, all);
-    $('nearby').innerHTML = n ? `Nearest cache is <b>${esc(n.c.name)}</b>, ${PS.fmtM(n.d)} away. Close is fine, as long as your spot is clearly a different place.` : 'No other caches yet.';
+    $('nearby').innerHTML = 'Close to another cache is fine, as long as your spot is clearly a different place. A reviewer checks this.';
   }
   pinmap.on('click', e => setPin(G.fromLL(e.latlng)));
   function go() { const p = G.parseAddress($('goto').value); if (!p) return; setPin(p); pinmap.flyTo(G.toLL(p.x, p.y), p.full ? 6 : 4); }
@@ -85,7 +84,6 @@
       clue: $('f-desc').value.trim(), hint: $('f-hint').value.trim(), logCondition: $('f-cond').value.trim(),
       walkingDirections: $('f-walk').value.trim(), hider: $('f-hider').value.trim(),
       spotPhoto: files.spotPhoto || null, pauseMap: files.pauseMap || null,
-      nearestCache: pin && all.length ? (n => ({id: n.c.id, metres: Math.round(n.d)}))(PS.nearest(pin, all)) : null,
       checks: {freeRoam: $('ok1').checked, noSpoilers: $('ok2').checked, phoneInPhoto: $('ok3').checked}
     };
   }
@@ -108,12 +106,12 @@
     $('submit').disabled = true;
     const res = await PS_DATA.submitHide(r);
     $('submit').disabled = false;
-    if (!res.preview && !res.ok) { $('sum').textContent = 'Sorry, it didn\'t go through. Check your connection and try again.'; return; }
-    const earned = PS_POINTS.recordHide(r.name);
+    if (!res.preview && !res.ok) { $('sum').textContent = res.data?.error || 'Sorry, it didn\'t go through. Check your connection and try again.'; return; }
+    const earned = res.data?.earned?.hide || 0;
     $('out').hidden = false;
     $('out').innerHTML = res.preview
-      ? `<p class="banner">Preview only. This is what would go to the review queue. Nothing was sent.</p><pre>${esc(JSON.stringify(res.record, null, 2))}</pre><p class="note">Photos would be uploaded to the site's Google Drive folder; here only their names and sizes are shown.</p>${earned ? `<p class="ok res">+${earned} points for hiding a cache. (Beta pays now; later it's paid when a reviewer publishes it.)</p>` : ''}`
-      : `<p class="banner">Sent to the review queue. A reviewer will check it, usually within a day.</p>`;
+      ? `<p class="banner">Preview only. This is what would go to the review queue. Nothing was sent.</p><pre>${esc(JSON.stringify(res.record, null, 2))}</pre><p class="note">Photos would be uploaded to the site's Google Drive folder; here only their names and sizes are shown.</p>`
+      : `<p class="banner">Sent to the review queue. A reviewer will check it, usually within a day.</p>${earned ? `<p class="ok res">+${earned} points for hiding a cache. (Beta pays now; later it's paid when a reviewer publishes it.)</p>` : ''}`;
     $('out').scrollIntoView({behavior: 'smooth'});
   });
   syncType();

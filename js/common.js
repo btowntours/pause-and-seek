@@ -22,7 +22,7 @@
   function chrome() {
     const here = location.pathname.split('/').pop() || 'index.html';
     const top = document.createElement('div');
-    top.innerHTML = `<div class="beta">Private beta. Hide and Log forms show what they would send; nothing is saved yet. <a class="ver" href="settings.html#changes" title="Site version: see what changed">v${esc(String(window.PS_CONFIG?.version || '?'))}${window.PS_CONFIG?.beta ? ' B' : ''}</a></div>
+    top.innerHTML = `<div class="beta">Private beta. <a class="ver" href="settings.html#changes" title="Site version: see what changed">v${esc(String(window.PS_CONFIG?.version || '?'))}${window.PS_CONFIG?.beta ? ' B' : ''}</a></div>
 <header class="top"><a class="logo" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#ff5c4d" stroke-width="3" stroke-dasharray="5 4"/><path d="M17 7c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12c0-4-3-7-7-7z" fill="#f2dcae"/><circle cx="17" cy="14" r="3" fill="#0f3a42"/></svg><span>Pause &amp; Seek<small>Caching Leonida Style</small></span></a>
 <nav aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${h === here || (here === 'cache.html' && h === 'index.html') ? ' aria-current="page"' : ''}>${t}</a>`).join('')}<a href="points.html" class="score"${here === 'points.html' ? ' aria-current="page"' : ''} title="Your points"><span aria-hidden="true">★</span> <b id="ps-score">${PS_POINTS.balance()}</b> pts</a></nav></header>`;
     document.body.prepend(...top.children);
@@ -61,39 +61,38 @@
 
   const dots = v => `<span class="dots" aria-hidden="true">${Array.from({length: 5}, (_, i) => `<i class="${v >= i + 1 ? 'f' : v > i ? 'h' : ''}"></i>`).join('')}</span>`;
 
-  // ---- Mystery answers: the page keeps a SHA-256 of the answer, never the answer itself ----
-  async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  // ---- Mystery answers: the Sheet checks them; the page never holds the answer ----
   async function checkAnswer(c, text) {
     const a = G.parseAddress(text);
     if (!a || !a.full) return {ok: false, msg: 'Type a full address, like Sweaty Gator 47.'};
-    return (await sha(a.key)) === c.answerHash ? {ok: true, x: a.x, y: a.y, msg: 'Correct! The final spot is now on the map.'} : {ok: false, msg: 'Not quite. Check your digits and try again.'};
+    const r = await PS_DATA.checkAnswer(c.id, a.key);
+    if (r.preview || (!r.ok && !r.data)) return {ok: false, msg: 'Answers are checked by the Google Sheet, and it can\'t be reached right now.'};
+    if (!r.ok) return {ok: false, msg: r.data.error || 'That didn\'t go through. Try again in a moment.'};
+    return r.data.correct ? {ok: true, x: a.x, y: a.y, msg: 'Correct! The final spot is now on the map.'} : {ok: false, msg: 'Not quite. Check your digits and try again.'};
   }
 
   // nearest other cache (real spots), for the nearby-caches check. A Mystery's posted point isn't a real spot, so it's skipped.
   function nearest(p, caches, skipId) {
     let best = null;
-    for (const c of caches) { if (c.id === skipId || c.type === 'Mystery' || c.status === 'needs-location') continue; const d = G.dist(p, c); if (!best || d < best.d) best = {c, d}; }
+    for (const c of caches) { if (c.id === skipId || c.type === 'Mystery' || c.status === 'needs-location' || c.x == null) continue; const d = G.dist(p, c); if (!best || d < best.d) best = {c, d}; }
     return best;
   }
 
   // ---- hidden word game: the week's word sits somewhere on the site, small and findable ----
-  function hiddenWord() { const h = window.PS_CONFIG?.hiddenWord; return h && h.code ? rot13(h.code).toUpperCase() : ''; }
-  function placeWord() {
-    const h = window.PS_CONFIG?.hiddenWord, w = hiddenWord();
-    if (!w || !h.spot) return;
-    const [page, query] = h.spot.page.split('?'), here = location.pathname.split('/').pop() || 'index.html';
-    if (page !== here) return;
-    if (query) { const want = new URLSearchParams(query), have = new URLSearchParams(location.search); for (const [k, v] of want) if (have.get(k) !== v) return; }
+  // The word and its spot live in the Google Sheet, which sends the word only to the page it's hidden on.
+  async function placeWord() {
+    const h = await window.PS_DATA?.hiddenWord().catch(() => null);
+    if (!h || !h.word || !h.selector) return;
     let tries = 0;
     (function put() { // some spots are drawn after data loads, so try for a few seconds
-      const el = document.querySelector(h.spot.selector);
-      if (el) { if (!document.querySelector('.hw')) el.insertAdjacentHTML(h.spot.how || 'beforeend', `<span class="hw" title="You found this week's hidden word!">${esc(w)}</span>`); }
+      const el = document.querySelector(h.selector);
+      if (el) { if (!document.querySelector('.hw')) el.insertAdjacentHTML(h.how || 'beforeend', `<span class="hw" title="You found this week's hidden word!">${esc(h.word)}</span>`); }
       else if (tries++ < 20) setTimeout(put, 250);
     })();
   }
   document.addEventListener('DOMContentLoaded', placeWord);
 
-  window.PS = {CREDIT, hiddenWord, $, esc, rot13, TYPES, typeOf, chrome, makeMap, pinIcon, circleFor, shown, dots, checkAnswer, nearest,
+  window.PS = {CREDIT, $, esc, rot13, TYPES, typeOf, chrome, makeMap, pinIcon, circleFor, shown, dots, checkAnswer, nearest,
     fmtM: G.len};
   // units switch in the footer: saved for this player, page reloads so every distance redraws
   document.addEventListener('click', e => { if (e.target.id === 'unitsbtn') { G.setUnits(G.units() === 'metric' ? 'imperial' : 'metric'); location.reload(); } });

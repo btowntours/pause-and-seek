@@ -71,7 +71,8 @@
   catch (e) { $('clist').innerHTML = `<p class="no">${esc(e.message)}</p>`; return; }
 
   // Photohunts stay off the map until this player has bought the 100 m hint (step 3) or found it.
-  const onMap = c => c.type !== 'Photohunt' || P.hasFound(c.id) || P.hintsBought(c.id) >= 3;
+  // Their spot comes from the Sheet, which sends it only to a browser that has paid for it.
+  const onMap = c => c.type !== 'Photohunt' || !!PS_DATA.reveal(c.id)?.square;
   const used = [...new Set(caches.filter(onMap).map(c => c.type))];
   $('legend').innerHTML = used.map(t => `<span><i class="tdot" style="background:${typeOf(t).c}"></i>${esc(t)}</span>`).join('') || '<span>No pins yet</span>';
   const on = Object.fromEntries(used.map(t => [t, true]));
@@ -89,12 +90,12 @@
       const g = L.layerGroup().addTo(map);
       let p;
       if (c.type === 'Photohunt') {
-        const exact = P.hasFound(c.id) || P.hintsBought(c.id) >= 4;
-        const sq = G.parseAddress(G.address(c.x, c.y, false));
+        const rv = PS_DATA.reveal(c.id), exact = rv.x != null;
+        const sq = G.parseAddress(G.address(rv.square.x, rv.square.y, false));
         // 100 m square from hint 3; the 10 m spot from hint 4 or once found
         const ax = sq.x - 50, ay = sq.y + 50;
         L.rectangle([G.toLL(ax, ay), G.toLL(ax + 100, ay - 100)], {color: typeOf(c.type).c, weight: 2, fillOpacity: .12, interactive: false}).addTo(g);
-        p = exact ? {x: c.x, y: c.y} : sq;
+        p = exact ? {x: rv.x, y: rv.y} : sq;
       } else { PS.circleFor(c, g); p = PS.shown(c); }
       L.marker(G.toLL(p.x, p.y), {icon: PS.pinIcon(c, P.hasFound(c.id) ? '★' : undefined), title: c.name}).bindPopup(popup(c), {maxWidth: 290}).addTo(g);
       layers[c.id] = {g, p};

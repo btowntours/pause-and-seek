@@ -8,11 +8,13 @@
   document.title = `${c.name} (${c.id}) · Pause & Seek`;
 
   const t = typeOf(c.type), hunt = c.type === 'Photohunt', mystery = c.type === 'Mystery';
-  const square = G.address(c.x, c.y, false), exact = G.address(c.x, c.y);
+  // Classic caches list their spot. A Photohunt's spot comes from the Sheet one paid hint at a time (PS_DATA.reveal).
+  let square = c.x != null ? G.address(c.x, c.y, false) : '', exact = c.x != null ? G.address(c.x, c.y) : '';
   const waiting = c.status === 'needs-location';
   // Collectible caches (cards, flamingos and the like) only ever get the two fuzzy hints.
   const maxHints = c.tags.includes('Collectible') ? 2 : P.RULES.hints.length;
-  const hintValue = k => ({region: c.region || 'Leonida', town: c.town || 'Somewhere in ' + (c.region || 'Leonida'), square, exact}[k]);
+  let rv = {};
+  const hintValue = k => ({region: rv.region || 'Leonida', town: rv.town || 'Somewhere in ' + (rv.region || 'Leonida'), square, exact}[k]);
 
   const intro = hunt
     ? `<p class="crumbs note"><a href="index.html">Photohunts</a> › ${esc(c.id)}</p>`
@@ -63,14 +65,17 @@
     mini = PS.makeMap('mini');
     const sq = G.parseAddress(square), ax = sq.x - 50, ay = sq.y + 50;
     L.rectangle([G.toLL(ax, ay), G.toLL(ax + 100, ay - 100)], {color: t.c, weight: 2, fillOpacity: .12, interactive: false}).addTo(mini);
-    const p = level === 'exact' ? {x: c.x, y: c.y} : sq;
+    const p = level === 'exact' ? {x: rv.x, y: rv.y} : sq;
     L.marker(G.toLL(p.x, p.y), {icon: PS.pinIcon(c), interactive: false}).addTo(mini);
     mini.setView(G.toLL(p.x, p.y), level === 'exact' ? 6.5 : 5);
   }
 
   // ---- Photohunt: the hint ladder ----
   function drawLadder() {
-    const n = P.hintsBought(c.id), found = P.hasFound(c.id), shown = found ? maxHints : n;
+    rv = PS_DATA.reveal(c.id) || {};
+    square = rv.square ? G.address(rv.square.x, rv.square.y, false) : '';
+    exact = rv.x != null ? G.address(rv.x, rv.y) : '';
+    const n = rv.steps ?? P.hintsBought(c.id), found = rv.found || P.hasFound(c.id), shown = found ? maxHints : n;
     const next = P.RULES.hints[n];
     $('where').innerHTML = `<div class="card"><h3>Where is it?</h3>
      <div class="ladder">${P.RULES.hints.slice(0, maxHints).map((h, i) => `<div class="rung ${i < shown ? 'open' : 'locked'}"><span class="num">${i + 1}</span>
@@ -81,16 +86,21 @@
        : n < maxHints ? `<button class="btn" id="buy">Buy hint ${n + 1}: ${esc(next.label)} (−${next.cost} pts)</button><p class="note">You have ${P.balance()} points. Fewer hints, more points left.</p>`
        : '<p class="meta">That\'s every hint for this one.</p>'}
      <p class="res no" id="buymsg" aria-live="polite"></p></div>`;
-    $('buy')?.addEventListener('click', () => { const r = P.buyHint(c, maxHints); if (!r.ok) { $('buymsg').textContent = r.why; return; } drawLadder(); });
+    $('buy')?.addEventListener('click', async e => {
+      e.currentTarget.disabled = true; $('buymsg').className = 'res meta'; $('buymsg').textContent = 'Opening hint…';
+      const r = await P.buyHint(c, maxHints);
+      if (!r.ok) { $('buymsg').className = 'res no'; $('buymsg').textContent = r.why; if ($('buy')) $('buy').disabled = false; return; }
+      drawLadder();
+    });
     // what the rungs unlock further down the page
     const desc = shown >= 2;
     if (mini) { mini.remove(); mini = null; }
     $('left').innerHTML = `<h2>The hide</h2>
-      ${desc ? `<p style="font-size:17px">${esc(c.clue)}</p>${c.hint && shown >= 4 ? `<p><b>Hider's hint:</b> ${esc(c.hint)}</p>` : ''}${shown >= 3 ? `<p class="note">${esc(c.note)}</p>` : ''}`
+      ${desc ? `<p style="font-size:17px">${esc(rv.clue)}</p>${rv.hint && shown >= 4 ? `<p><b>Hider's hint:</b> ${esc(rv.hint)}</p>` : ''}${shown >= 3 && rv.note ? `<p class="note">${esc(rv.note)}</p>` : ''}`
         : `<p class="meta">Just the photo for now. The hider's description opens with the Town hint.</p>`}
       <div id="minibox" hidden><h3 style="margin-top:22px">On the map</h3><div class="mini" id="mini" aria-label="Map"></div>
-      <p class="note"><a href="map.html?go=${encodeURIComponent(shown >= 4 ? exact : square)}">Open on the big map</a></p></div>`;
-    if (shown >= 3 && maxHints >= 3) miniMap(shown >= 4 ? 'exact' : 'square');
+      <p class="note"><a href="map.html?go=${encodeURIComponent(shown >= 4 && exact ? exact : square)}">Open on the big map</a></p></div>`;
+    if (shown >= 3 && maxHints >= 3 && square) miniMap(shown >= 4 && exact ? 'exact' : 'square');
   }
 
   // ---- other cache types (Mystery, Multi, ...) ----
@@ -135,6 +145,7 @@
   }
 
   hunt ? drawLadder() : drawClassic();
+  if (hunt) document.addEventListener('ps-points', drawLadder);
 
   $('repbtn').addEventListener('click', e => { const b = $('repbox'); b.hidden = !b.hidden; e.currentTarget.setAttribute('aria-expanded', String(!b.hidden)); });
   $('repsend').addEventListener('click', async () => {
