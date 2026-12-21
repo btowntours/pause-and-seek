@@ -178,3 +178,32 @@ nav a.score[aria-current=page]{background:var(--accent);color:#fff}
 .types button.locked{opacity:.6}
 .savecard{border:2px solid var(--accent);margin-bottom:14px}.savecard h2{margin-bottom:4px}
 .savecode{font:700 clamp(26px,7vw,36px)/1.15 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:6px 0 10px;color:var(--acc-ink);overflow-wrap:anywhere}
+/* phone layout pass (v0.16 B) */
+nav .ns{display:none}
+.drop.tall{min-height:300px}
+.leaflet-control-attribution{max-width:100%}
+.tools .row{flex-wrap:wrap}.tools .row .chip{white-space:nowrap}.tools .row input{flex:1 1 160px;width:auto}
+nav a.score{gap:4px}
+@media(max-width:900px){
+ .tools .row .btn.ghost{flex:1 1 auto}
+}
+@media(max-width:600px){
+ .top{padding:0 12px;gap:0;min-height:0}
+ .logo{padding:8px 0 6px;font-size:23px}
+ nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:4px;width:100%;padding:0 0 8px;overflow:visible}
+ nav a{padding:0 6px;min-height:40px;justify-content:center;font-size:15px}
+ nav .nl{display:none}nav .ns{display:inline}
+ nav a.score{padding:0 10px}
+ .wrap{padding:18px 14px 28px}
+ .card{padding:14px}
+ h2{font-size:26px}
+ .gal-head{gap:12px}
+ .wallet{display:flex;align-items:baseline;gap:10px;text-align:left;padding:10px 14px}.wallet b{font-size:32px;order:-1}.wallet a{margin-left:auto}
+ .gal-filters{padding:12px 0}
+ .drop{min-height:180px}.drop.tall{min-height:220px}
+ .dtseg{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.dtseg button{min-width:0;padding:0 2px;font-size:14px}
+ .leaflet-control-attribution{font-size:10px;line-height:1.3}
+ #readout{top:10px;bottom:auto;padding:6px 12px}
+ th,td{padding:8px 6px}
+ .chead{gap:18px}
+}

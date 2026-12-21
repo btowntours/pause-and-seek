@@ -1,7 +1,7 @@
 (function () {
   const {$, esc} = PS, P = PS_POINTS, R = P.RULES;
   document.querySelectorAll('.r-start').forEach(e => e.textContent = R.start);
-  const row = (a, b, later) => `<tr><td>${a}</td><td style="white-space:nowrap;font-weight:700">${b}</td>${later ? '<td class="meta">with the Sheet</td>' : '<td></td>'}</tr>`;
+  const row = (a, b, later) => `<tr><td>${a}${later ? '<div class="meta">Coming soon</div>' : ''}</td><td style="white-space:nowrap;font-weight:700">${b}</td></tr>`;
   $('rules').innerHTML =
     row('Starting balance', R.start + ' pts') +
     R.hints.map((h, i) => row(`Photohunt hint ${i + 1}: ${esc(h.label)}`, '−' + h.cost)).join('') +
