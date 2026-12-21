@@ -14,7 +14,8 @@ A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) 
 | Hides | New hides waiting for review, with links to the spot photo and pause map | Hide form |
 | Points | Every point a player earns or spends: hints, finds, hides, hidden word, first to find | The site |
 | Reports | Report button on cache pages | Cache page |
-| Leaderboard | Points earned per player (a formula over Points) | Automatic |
+| Leaderboard | Points earned per player (a formula over Points). The site's own leaderboard (`?tab=leaderboard`) is worked out by the script from Logs and Caches instead | Automatic |
+| Hidden words | One row per week: `word`, `page`, `selector`, `how`. Row 2 is the week starting Mon Dec 21, 2026, row 3 the next, and so on; when the list runs out it starts again at the top. The `week` column is just a reminder | You |
 
 Caches columns:
 - `status`: `published`, `needs-location` (shows as coming soon), `private` or `archived` (both hidden, and the script never sends them to the site).
@@ -22,7 +23,7 @@ Caches columns:
 - Tag `Collectible` stops the Photohunt hints at the town.
 - `tags`: separate with semicolons, e.g. `Mailbox series; Indoors`.
 - `photo`: a path like `assets/img/c4.jpg`, or a public image link.
-- `answerHash`: only for Mystery caches. The SHA-256 of the answer address in lower case, e.g. `goofy deputy 62`.
+- `answerHash`: only for Mystery caches. The SHA-256 of the answer address in lower case (like `sweaty gator 47`). The script checks answers; the hash never leaves the Sheet.
 
 Keep the row-1 column names as they are. The script adds a new column by itself if the site starts sending a new field.
 
@@ -30,9 +31,27 @@ Keep the row-1 column names as they are. The script adds a new column by itself 
 
 A new hide lands in **Hides**. To publish it, add a row to **Caches** with its details and `status` set to `published`. The site picks it up on the next page load. (Hide points are still paid when the form is sent, during the beta.)
 
+## What stays secret
+
+`Code.gs` and everything else in this repository are public, so they hold no secrets.
+
+- **Photohunt rows** go to the site without `x`, `y`, `radius`, `region`, `town`, `area`, `clue`, `hint` and `note`. The script hands them out one hint at a time, only to the browser that paid for that hint (or logged a find). Other cache types keep their listed spot, as before.
+- **Mystery answers**: `answerHash` never leaves the Sheet. The cache page sends the player's answer and the script says right or wrong (30 tries an hour per browser).
+- **The hidden word** lives in the Hidden words tab. The script sends it only to the page it's hidden on, and checks it when a log comes in.
+- `data/caches.json` and `data/caches.csv` (the fallback if the Sheet can't be reached) have the same columns left out.
+
+## What the script checks
+
+- Every field: known cache, known log type and report reason, player names (letters, numbers, spaces and `. _ ' -`, up to 30), text lengths, difficulty and terrain 1 to 5 in halves, pins inside the map.
+- Photos: JPEG, PNG or WebP only, at most 450 KB each (the site shrinks them to about 200 KB first).
+- Points are worked out by the script, never taken from the browser: a find pays 20 + 10 per star once per player, first to find +25, the hidden word +15 once a week, a hide +50 once per name (beta), and a hint costs its price only if the browser's balance in Points covers it.
+- One send at a time (`LockService`), so two players can't both be first to find.
+- A few sends per browser every 10 minutes, so one person can't flood the Sheet.
+- Text goes into the Sheet as plain text, never as a formula.
+
 ## Photos
 
-Photos are shrunk to 1600 px in the browser and saved by the script in a Drive folder called **Pause & Seek photos**, shared as "anyone with the link can view". The Logs and Hides rows hold the links.
+Photos are shrunk in the browser to about 200 KB (at most 1600 px) and saved by the script in a Drive folder called **Pause & Seek photos**, shared as "anyone with the link can view". The Logs and Hides rows hold the links.
 
 ## Setting up the script (one time)
 
@@ -46,10 +65,11 @@ After changing the script later: **Deploy > Manage deployments > pencil > Versio
 
 ## What the site still keeps in the browser
 
-- Each player's points ledger is also kept in their browser, so the score in the corner works offline. The Points tab is the shared copy, used for the leaderboard.
-- Points bought before a player has typed their name carry a browser id; the script fills the name in once that browser sends a log or hide.
+- A random browser id (`ps-device`). Points and hints in the Sheet belong to that id, so a player who clears their browser or switches phone starts again (for now).
+- A copy of the browser's points, refreshed from the Sheet on every page, so the score in the corner shows straight away.
+- The player name last typed, and the units setting.
 
 ## Before a public launch
 
-- Anyone can send to the script's URL. Fine for a beta; a public launch wants a simple check (a sign-in, or a review step before points count).
-- Exact spots are still readable in `caches.json` and the Caches CSV. Move `x`/`y` for unrevealed caches to a private tab and have the script hand out only the hints a player has paid for.
+- Anyone can still send to the script's URL. The checks above stop bad data and fake points, but not someone logging a find they didn't make. Reviewers can set `approved` to `no` on a Logs row, which takes it off the leaderboard.
+- Old versions of `data/caches.json` with exact spots are still in the repository's history. Make the repository private, or scrub the history, before launch.

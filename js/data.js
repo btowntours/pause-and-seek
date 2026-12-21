@@ -4,6 +4,8 @@
 // A cache is one flat row, the same columns as the Sheet's "Caches" tab:
 //   id, name, type, status, difficulty, terrain, x, y, radius, region, town, area,
 //   photo, clue, hint, logCondition, tags, note, answerHash, hider, published
+// For Photohunts the Sheet leaves out x, y, radius, region, town, area, clue, hint and note
+// (they come back one hint at a time through reveal()), and every row leaves out answerHash.
 // status: published | needs-location | private (not shown on the site) | archived
 (function () {
   const cfg = window.PS_CONFIG;
@@ -33,26 +35,55 @@
 
   function clean(c) {
     const o = {...c};
-    for (const k of NUM) o[k] = o[k] === '' || o[k] == null ? 0 : Number(o[k]);
+    for (const k of NUM) o[k] = o[k] === '' || o[k] == null ? (k === 'x' || k === 'y' ? null : 0) : Number(o[k]);
     o.tags = Array.isArray(o.tags) ? o.tags : String(o.tags || '').split(';').map(s => s.trim()).filter(Boolean);
     o.status = o.status || 'published';
     return o;
   }
 
+  // This browser's id, so the Sheet can tell which points and hints are whose.
+  function device() {
+    try { let d = localStorage.getItem('ps-device'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ps-device', d); } return d; } catch (e) { return ''; }
+  }
+  // The player name last typed into a Log or Hide form, remembered in this browser.
+  const getPlayer = () => { try { return localStorage.getItem('ps-player') || ''; } catch (e) { return ''; } };
+  const setPlayer = n => { try { if (n) localStorage.setItem('ps-player', n); } catch (e) {} };
+
+  // One call to the Sheet per page: the public cache list, this browser's points and earned hints,
+  // and the hidden word if it's on this page. Exact spots and hint answers never sit in a public file:
+  // the Sheet hands out only what this browser has paid for or found.
+  let state = null, reveals = {};
+  const here = () => (location.pathname.split('/').pop() || 'index.html') + location.search;
+  function loadState() {
+    if (state) return state;
+    state = (async () => {
+      if (cfg.source !== 'sheet' || !cfg.submitUrl) return null;
+      try {
+        const u = cfg.submitUrl + '?tab=state&device=' + encodeURIComponent(device()) + '&page=' + encodeURIComponent(here());
+        const r = await fetch(u, {cache: 'no-store'});
+        if (!r.ok) throw new Error(r.status);
+        const d = await r.json();
+        if (!Array.isArray(d.caches)) throw new Error(d.error || 'no caches');
+        useMe(d.me);
+        return d;
+      } catch (e) { console.warn('Google Sheet not reachable, using data/caches.json', e); return null; }
+    })();
+    return state;
+  }
+  // The Sheet's copy of this browser's points is the real one; the browser keeps a copy for the score in the corner.
+  function useMe(me) {
+    if (!me) return;
+    reveals = me.reveals || {};
+    window.PS_POINTS?.setLedger(me.ledger || []);
+  }
+  const reveal = id => reveals[id] || null;
+  const online = async () => !!(await loadState());
+
   let cache = null;
   async function getCaches() {
     if (cache) return cache;
-    let rows = null;
-    // The Sheet's Caches tab, read through the Apps Script web app (or a published CSV link).
-    const sheetUrl = cfg.sheetCsvUrl || (cfg.submitUrl ? cfg.submitUrl + '?tab=caches' : '');
-    if (cfg.source === 'sheet' && sheetUrl) {
-      try {
-        const r = await fetch(sheetUrl, {cache: 'no-store'});
-        if (!r.ok) throw new Error(r.status);
-        rows = parseCSV(await r.text());
-        if (!rows.length || !('id' in rows[0])) rows = null;
-      } catch (e) { console.warn('Google Sheet not reachable, using data/caches.json', e); rows = null; }
-    }
+    const st = await loadState();
+    let rows = st ? st.caches : null;
     if (!rows) {
       const r = await fetch('data/caches.json', {cache: 'no-cache'});
       if (!r.ok) throw new Error('Could not read data/caches.json (' + r.status + ')');
@@ -62,36 +93,36 @@
     return cache;
   }
   async function getCache(id) { return (await getCaches()).find(c => c.id === id) || null; }
+  async function hiddenWord() { const st = await loadState(); return st?.word || null; }
 
-  // This browser's id, so points bought before a player name is typed can be matched up later.
-  function device() {
-    try { let d = localStorage.getItem('ps-device'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ps-device', d); } return d; } catch (e) { return ''; }
-  }
-  // The player name last typed into a Log or Hide form, remembered in this browser.
-  const getPlayer = () => { try { return localStorage.getItem('ps-player') || ''; } catch (e) { return ''; } };
-  const setPlayer = n => { try { if (n) localStorage.setItem('ps-player', n); } catch (e) {} };
-
-  // Photos go to the Sheet's Drive folder shrunk to at most 1600 px wide, as JPEG.
+  // Photos are shrunk in the browser to about 200 KB (JPEG, at most 1600 px) before they're sent.
   const fileInfo = f => ({name: f.name, sizeKB: Math.round(f.size / 1024), type: f.type});
+  const TARGET = 200 * 1024;
   function shrink(f) {
     return new Promise(res => {
       const img = new Image(), url = URL.createObjectURL(f);
       img.onload = () => {
-        const k = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
-        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
-        res({name: f.name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', data: cv.toDataURL('image/jpeg', 0.85).split(',')[1]});
+        URL.revokeObjectURL(url);
+        let side = 1600, q = .82, data = '';
+        for (let i = 0; i < 8; i++) {
+          const k = Math.min(1, side / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          data = cv.toDataURL('image/jpeg', q).split(',')[1];
+          if (data.length * .75 <= TARGET) break;
+          if (q > .6) q -= .1; else side = Math.round(side * .8);
+        }
+        res({name: f.name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', data, sizeKB: Math.round(data.length * .75 / 1024)});
       };
-      img.onerror = () => { URL.revokeObjectURL(url); res(fileInfo(f)); };
+      img.onerror = () => { URL.revokeObjectURL(url); res({error: 'not an image', ...fileInfo(f)}); };
       img.src = url;
     });
   }
 
-  // Submissions. With no submitUrl the site is in preview mode:
-  // nothing leaves the browser, and the page shows what would have been sent.
-  // Photo fields can be File objects; they're uploaded (or, in preview, listed by name and size).
+  // Sends a form to the Sheet. With no submitUrl the site is in preview mode: nothing leaves the browser.
+  // Photo fields can be File objects; they're shrunk and uploaded (or, in preview, listed by name and size).
   async function submit(kind, payload) {
-    const record = {form: kind, submittedAt: new Date().toISOString(), ...payload, device: device()};
+    const record = {form: kind, ...payload, device: device()};
     if (record.player || record.hider) setPlayer(record.player || record.hider);
     if (!record.player && kind !== 'hide') record.player = getPlayer();
     const live = !!cfg.submitUrl;
@@ -102,11 +133,14 @@
       const r = await fetch(cfg.submitUrl, {method: 'POST', body: JSON.stringify(record)});
       const text = await r.text();
       let data = {}; try { data = JSON.parse(text); } catch (e) {}
-      return {preview: false, record, ok: r.ok && data.ok !== false, data};
+      if (data.me) useMe(data.me);
+      return {preview: false, record, ok: r.ok && data.ok === true, data};
     } catch (e) {
-      return {preview: false, record, ok: false, data: {error: String(e)}};
+      return {preview: false, record, ok: false, data: {error: 'No connection. Try again in a moment.'}};
     }
   }
+  loadState();
+
   // Place names from the in-game map (gtadb.org place labels): [name, kind, x, y, minZoom]
   let places = null;
   async function getPlaces() {
@@ -125,5 +159,7 @@
     return best;
   }
 
-  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p), submitPoints: p => submit('points', p), getPlayer, parseCSV};
+  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, reveal, online, hiddenWord, loadState,
+    submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p),
+    buyHint: id => submit('hint', {cacheId: id}), checkAnswer: (id, key) => submit('answer', {cacheId: id, key})};
 })();
