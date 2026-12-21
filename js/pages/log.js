@@ -2,7 +2,10 @@
   const {$, esc} = PS;
   const all = (await PS_DATA.getCaches().catch(() => [])).filter(c => c.status === 'published');
   if (!$('l-name').value) $('l-name').value = PS_DATA.getPlayer();
-  const want = new URLSearchParams(location.search).get('id');
+  const qs = new URLSearchParams(location.search), sharedIn = qs.has('shared') || qs.has('paste');
+  // No cache in the link? Pick the last cache this player looked at, so a shared photo is one tap from posted.
+  let last = ''; try { last = localStorage.getItem('ps-last-cache') || ''; } catch {}
+  const want = qs.get('id') || (all.some(c => c.id === last) ? last : '');
   $('l-cache').innerHTML = all.map(c => `<option value="${esc(c.id)}"${c.id === want ? ' selected' : ''}>${esc(c.name)} (${esc(c.id)}, ${esc(c.type)})</option>`).join('');
   const cond = () => { const c = all.find(k => k.id === $('l-cache').value); $('l-cond').innerHTML = c ? 'Proof photo for this cache: <b>' + esc(c.logCondition || 'your character at the spot, holding their phone') + '</b>' : ''; };
   $('l-cache').addEventListener('change', cond); cond();
@@ -14,7 +17,38 @@
   $('l-word').addEventListener('input', () => { $('l-wordchk').innerHTML = !$('l-word').value.trim() ? 'Each week a word hides somewhere on this site. Type it here for bonus points.' : 'We\'ll check it when you post your log.'; });
 
   let photo = null;
-  $('l-photo').addEventListener('change', () => { photo = $('l-photo').files[0]; if (!photo) return; const r = new FileReader(); r.onload = () => { $('i-proof').src = r.result; $('i-proof').hidden = false; }; r.readAsDataURL(photo); });
+  const setPhoto = f => { photo = f; if (!f) return; const r = new FileReader(); r.onload = () => { $('i-proof').src = r.result; $('i-proof').hidden = false; }; r.readAsDataURL(f); };
+  $('l-photo').addEventListener('change', () => setPhoto($('l-photo').files[0]));
+  const asFile = (blob, name) => new File([blob], name || 'screenshot.' + ((blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')), {type: blob.type || 'image/jpeg'});
+  const sharedNote = msg => {
+    const c = all.find(k => k.id === $('l-cache').value);
+    $('sharednote').innerHTML = msg + (c ? ` Logging <b>${esc(c.name)}</b>, the last cache you looked at. Wrong one? Pick another below.` : ' Pick the cache below.');
+    $('sharednote').hidden = false;
+  };
+
+  // Android: a screenshot shared to the installed app arrives through sw.js, which parks it for this page.
+  if (qs.has('shared') && 'caches' in window) {
+    try {
+      const box = await caches.open('ps-shared-photo'), r = await box.match('shared');
+      if (r) { setPhoto(asFile(await r.blob(), decodeURIComponent(r.headers.get('X-Name') || ''))); await box.delete('shared'); sharedNote('📸 Got your screenshot.'); }
+    } catch {}
+  }
+
+  // iPhone (and anywhere): paste a copied screenshot. The Apple Shortcut copies it and opens this page with ?paste=1.
+  $('pastebtn').addEventListener('click', async () => {
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const t = item.types.find(x => x.startsWith('image/'));
+        if (t) { setPhoto(asFile(await item.getType(t))); if (sharedIn) sharedNote('📸 Got your screenshot.'); return; }
+      }
+      $('lmiss').textContent = 'No picture on your clipboard. Copy a screenshot first, then tap Paste photo.';
+    } catch { $('lmiss').textContent = 'This browser won\'t let us read the clipboard. Tap the photo box to choose the picture instead.'; }
+  });
+  document.addEventListener('paste', e => {
+    const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/'));
+    if (f) { e.preventDefault(); setPhoto(f); }
+  });
+  if (qs.has('paste') && !photo) sharedNote('Tap <b>📋 Paste photo</b> to bring in your screenshot.');
 
   $('logbtn').addEventListener('click', async () => {
     const m = [];

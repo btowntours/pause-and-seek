@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f3a42">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
@@ -13,6 +16,7 @@
 <body>
 <main class="wrap">
  <h1>Log a find</h1>
+ <p class="banner" id="sharednote" style="margin-top:12px" hidden></p>
  <p class="banner info" style="margin-top:12px">Beta preview: Post log shows exactly what it would send. Nothing is saved yet.</p>
  <div class="two" style="margin-top:18px">
   <div>
@@ -25,6 +29,7 @@
   <div>
    <label for="l-photo">Proof photo</label>
    <div class="drop" style="min-height:300px"><span>Your character at the spot, phone in hand.<br><b>Tap to choose a photo</b></span><img alt="" id="i-proof" hidden><input type="file" id="l-photo" accept="image/*"></div>
+   <p style="margin:8px 0 0"><button type="button" class="btn ghost" id="pastebtn">📋 Paste photo</button> <a class="meta" href="help.html#share">Share from your phone?</a></p>
    <p class="hint-txt">Didn't-find and Note logs don't need a photo.</p>
   </div>
  </div>

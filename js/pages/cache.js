@@ -6,6 +6,7 @@
   catch (e) { $('page').innerHTML = `<p class="no">${esc(e.message)}</p>`; return; }
   if (!c) { $('page').innerHTML = `<h1>Cache not found</h1><p>No cache has the code ${esc(id || '(none)')}. <a href="index.html">Back to Photohunts</a></p>`; return; }
   document.title = `${c.name} (${c.id}) · Pause & Seek`;
+  try { localStorage.setItem('ps-last-cache', c.id); } catch {} // Log a find picks this one when a photo is shared in
 
   const t = typeOf(c.type), hunt = c.type === 'Photohunt', mystery = c.type === 'Mystery';
   // Classic caches list their spot. A Photohunt's spot comes from the Sheet one paid hint at a time (PS_DATA.reveal).

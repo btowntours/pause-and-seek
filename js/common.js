@@ -97,4 +97,12 @@
   // units switch in the footer: saved for this player, page reloads so every distance redraws
   document.addEventListener('click', e => { if (e.target.id === 'unitsbtn') { G.setUnits(G.units() === 'metric' ? 'imperial' : 'metric'); location.reload(); } });
   document.addEventListener('DOMContentLoaded', chrome);
+
+  // ---- installable app: the service worker (sw.js) lets Android phones share screenshots straight to Log a find ----
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Chrome offers an install prompt; Help's "Share from your phone" section shows an Install button when it's available.
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); const b = document.getElementById('installbtn'); if (!b) return;
+    b.hidden = false; b.onclick = () => { e.prompt(); b.hidden = true; };
+  });
 })();
