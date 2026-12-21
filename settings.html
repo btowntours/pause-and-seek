@@ -23,6 +23,16 @@
   <h2 style="margin-bottom:8px">Version</h2>
   <p>You're on <b id="vernow"></b>. "B" means beta. The version shows in the top banner of every page, so after a refresh you can tell straight away if you have the newest site.</p>
  </div>
+ <div class="card" id="player" style="margin-top:16px">
+  <h2 style="margin-bottom:8px">Your player name</h2>
+  <p id="pnow"></p>
+  <div id="pcode" hidden><button class="btn ghost" id="pshow" type="button">Show my save code</button><p class="savecode" id="pcodeval" hidden></p></div>
+  <h3 style="margin-top:14px">New phone or browser?</h3>
+  <p>Type your player name and your save code. Your name, points, hints and finds move to this browser.</p>
+  <div class="row" style="flex-wrap:wrap"><input id="rname" autocomplete="username" placeholder="Your gamer tag" aria-label="Player name"><input id="rcode" autocomplete="off" placeholder="Sweaty Pelican 42" aria-label="Save code"><button class="btn" id="rgo" type="button">Move it here</button></div>
+  <p class="note" id="rmsg" aria-live="polite"></p>
+  <p class="note">Lost your save code? We can't look it up or reset it. Pick a new name and start fresh. <a href="help.html#names">How names work</a></p>
+ </div>
  <div class="card" style="margin-top:16px">
   <h2 style="margin-bottom:8px">Reviewers</h2>
   <p>Got a staff code? Enter it here once on each browser you use. It lets you use your reviewer name anywhere and skip the hiding rules.</p>
@@ -35,6 +45,12 @@
  </div>
  <div class="card changelog" id="changes" style="margin-top:16px">
   <h2 style="margin-bottom:8px">Change log</h2>
+
+  <h3>v0.13 B <small>Dec 21, 2026</small></h3>
+  <ul>
+   <li>Save codes: the first time you use a player name, you get a code like "Sweaty Pelican 42". Type your name and code in Settings on a new phone or browser, and your name and points move over.</li>
+   <li>Already have a name? You'll get your save code the next time you log a find. Settings can show it again on that browser.</li>
+  </ul>
 
   <h3>v0.12 B <small>Dec 21, 2026</small></h3>
   <ul>

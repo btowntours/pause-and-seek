@@ -11,7 +11,7 @@
 //                                  points and earned hints, and the hidden word if it's on page P
 // GET  ?tab=caches                 public cache list as CSV (secret columns left out)
 // GET  ?tab=leaderboard            points earned per player, worked out from Logs and Caches only
-// POST {form: 'log' | 'hide' | 'report' | 'hint' | 'answer', device, ...}
+// POST {form: 'log' | 'hide' | 'report' | 'hint' | 'answer' | 'restore', device, ...}
 
 // The Pause & Seek Sheet. Opening it by id lets this run as a bound or a standalone script.
 const SHEET_ID = '1db-470lJ-rZiomts2mjizsqmLCbrutSIXek7geh77ow';
@@ -23,8 +23,11 @@ const HINTS = [{key: 'region', label: 'Region', cost: 5}, {key: 'town', label: '
                {key: 'square', label: '100 m address', cost: 20}, {key: 'exact', label: 'Exact address', cost: 40}];
 const FIND_BASE = 20, FIND_PER_STAR = 10, FTF_POINTS = 25, HIDE_POINTS = 50, WORD_POINTS = 15;
 const UNLOCK_FINDS = 2;
-// Player names: the first browser to use a name owns it (Players tab). Staff names and their secret
-// codes live in the Staff tab; a staff member types their code into Settings, and it works from any browser.
+// Player names: the first browser to use a name owns it (Players tab). That browser gets a save code
+// once ("Sweaty Pelican 42"); the Sheet keeps only a hash of it. Name + save code moves the name to a new
+// browser. Lose the code and the name is gone: there's no recovery. Staff names and their secret codes
+// live in the Staff tab; a staff member types their code into Settings, and it works from any browser.
+const SAVE_TRIES = [10, 3600]; // wrong save codes allowed per name, per hour
 
 // ---- what the public never gets ----
 // Photohunt rows: the spot and everything the hint ladder unlocks. Every row: the Mystery answer hash.
@@ -38,7 +41,7 @@ const REPORT_REASONS = ['Story spoiler', 'Nudity or hate symbols', "Someone's pe
 const MAX_PHOTO_BYTES = 450 * 1024; // the site shrinks photos to about 200 KB; this leaves room
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 // how many sends one browser gets in a window: [count, seconds]
-const RATE = {log: [10, 600], hide: [5, 600], report: [10, 600], hint: [30, 600], answer: [30, 3600]};
+const RATE = {log: [10, 600], hide: [5, 600], report: [10, 600], hint: [30, 600], answer: [30, 3600], restore: [10, 3600]};
 
 // ---- hidden word: one row per week in the "Hidden words" tab (word, page, selector, how). ----
 // Row 2 is the week starting Monday 2026-12-21 7:41 AM Indianapolis, row 3 the next week, and so on.
@@ -88,7 +91,11 @@ function doPost(e) {
   if (!lock.tryLock(25000)) return json({ok: false, error: 'The site is busy. Try again in a moment.'});
   try {
     const ss = book();
-    const out = ({log: postLog, hide: postHide, report: postReport, hint: postHint, answer: postAnswer})[form](ss, rec);
+    const out = ({log: postLog, hide: postHide, report: postReport, hint: postHint, answer: postAnswer, restore: postRestore})[form](ss, rec);
+    // A new name hands back its save code, once. A save code from another browser hands back that
+    // player's browser id, so this browser carries on with their points and hints.
+    if (out.ok && rec.newSaveCode) out.saveCode = rec.newSaveCode;
+    if (out.ok && rec.adoptDevice) out.adoptDevice = rec.adoptDevice;
     if (out.ok && form !== 'answer') out.me = me(ss, rec.device, readCaches(ss));
     return json(out);
   } catch (err) {
@@ -106,7 +113,7 @@ function postLog(ss, rec) {
   if (!c) fail('That cache isn\'t open for logs.');
   const logType = pick(rec.logType, LOG_TYPES, 'log type');
   const player = name(rec.player);
-  claim(ss, player, rec.device, rec.staffCode);
+  claim(ss, rec, player);
   const text = str(rec.text, 2000), word = str(rec.hiddenWord, 30).toUpperCase().replace(/[^A-Z]/g, '');
   const logs = table(ss, 'Logs').rows;
   const out = {ok: true, earned: {}};
@@ -145,7 +152,7 @@ function postLog(ss, rec) {
 function postHide(ss, rec) {
   const caches = readCaches(ss);
   const hider = name(rec.hider);
-  const staff = claim(ss, hider, rec.device, rec.staffCode);
+  const staff = claim(ss, rec, hider);
   const cacheName = str(rec.name, 60); if (!cacheName) fail('Give the cache a name.');
   const type = pick(rec.type, TYPES, 'cache type');
   const difficulty = stars(rec.difficulty, 'difficulty'), terrain = stars(rec.terrain, 'terrain');
@@ -255,18 +262,62 @@ function publicCache(c) {
 
 // ---- player names ----
 // Returns true for a staff member with the right code. Throws if the name belongs to someone else.
-function claim(ss, player, device, code) {
+// May set rec.newSaveCode (a name new to the Sheet) or rec.adoptDevice (right save code from a new browser;
+// rec.device then becomes the player's own browser id for the rest of this send).
+function claim(ss, rec, player) {
   const key = lower(player);
   const st = table(ss, ensureTab(ss, 'Staff', ['player', 'code'])).rows.find(r => lower(r.player) === key);
   if (st) {
-    if (st.code && String(code || '') === String(st.code)) return true;
+    if (st.code && String(rec.staffCode || '') === String(st.code)) return true;
     fail('That player name is taken. Pick another one.');
   }
-  const t = table(ss, ensureTab(ss, 'Players', ['player', 'device', 'claimedAt']));
-  const row = t.rows.find(r => lower(r.player) === key);
-  if (row && row.device !== device) fail('That player name is taken. Pick another one.');
-  if (!row) append(t.sh, {player, device, claimedAt: new Date().toISOString()});
-  return false;
+  const t = players(ss), row = t.rows.find(r => lower(r.player) === key);
+  if (!row) {
+    const code = newSaveCode();
+    append(t.sh, {player, device: rec.device, claimedAt: new Date().toISOString(), codeHash: saveHash(player, code)});
+    rec.newSaveCode = code;
+    return false;
+  }
+  if (row.device === rec.device) {
+    // Names claimed before save codes existed get one the next time they send something.
+    if (!row.codeHash) { const code = newSaveCode(); setCell(t.sh, row._row, 'codeHash', saveHash(player, code)); rec.newSaveCode = code; }
+    return false;
+  }
+  if (rec.saveCode) {
+    checkSave(row, player, rec.saveCode);
+    rec.device = rec.adoptDevice = row.device;
+    return false;
+  }
+  fail('That player name is taken. If it\'s yours, enter your save code on the Settings page.');
+}
+// Moving to a new phone or browser: name + save code. Points, hints and finds come along.
+function postRestore(ss, rec) {
+  const player = name(rec.player);
+  if (!str(rec.saveCode, 60)) fail('Type your save code.');
+  if (table(ss, ensureTab(ss, 'Staff', ['player', 'code'])).rows.some(r => lower(r.player) === lower(player))) fail('Reviewers use their staff code instead (it\'s on this page too).');
+  const row = players(ss).rows.find(r => lower(r.player) === lower(player));
+  if (!row) fail('Nobody has that name yet, so there\'s nothing to move. Just use it the next time you log a find.');
+  if (row.device !== rec.device) { checkSave(row, player, rec.saveCode); rec.device = rec.adoptDevice = row.device; }
+  return {ok: true, player: row.player};
+}
+function checkSave(row, player, code) {
+  const c = CacheService.getScriptCache(), k = 'save:' + sha256(lower(player)).slice(0, 20), n = Number(c.get(k) || 0);
+  if (n >= SAVE_TRIES[0]) fail('Too many wrong save codes for this name. Try again in an hour.');
+  if (!row.codeHash || saveHash(player, code) !== row.codeHash) {
+    c.put(k, String(n + 1), SAVE_TRIES[1]);
+    fail('That save code doesn\'t match this name. Check the words and the number, or pick a new name.');
+  }
+}
+const players = ss => table(ss, ensureTab(ss, 'Players', ['player', 'device', 'claimedAt', 'codeHash']));
+// "sweaty pelican 42", "SweatyPelican42" and "Sweaty-Pelican 42" all count as the same code.
+const saveHash = (player, code) => sha256('ps-save|' + lower(player) + '|' + String(code || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+// An adjective and a noun from the Leonida address words, plus two digits: about 10 million codes.
+const SAVE_ADJ = 'airbrushed alleged alpine amber aqua arctic atomic azure baffled baked ballistic balmy banned barefoot bargain bayou beachbum beachy bedazzled beefy bewildered blazing blinged bluesy bodacious bogus bold bonkers bony bootleg bossy bouncy brassy brawny breezy bright briny bronze bubbly buff bumpy burly busted busy buttery canary candy caramel cheeky chill chilly chipper chrome chromed chubby chunky clammy cloudy coastal cocky confused copper coral cosmic cozy crafty cranky creamy crimson crispy crooked crunchy crusty cuban cuddly cunning curly cushy dapper dashing dazzling derelict dewy dinky discount dizzy dodgy dotty dreamy drowsy dusty eager electric emerald epic expired extreme fancy feisty feral fiery fizzy flaky flashy fleet flimsy floral fluffy flying foggy frantic frazzled frisky frosty frozen fruity funky fuzzy gaudy giant giddy ginger glassy gleaming glitzy glossy glowing gnarly golden goofy grassy greasy green gritty grizzly groovy grumpy gummy gusty haywire hazy helmetless hidden hollow honey hot humid hungover hungry husky icy illegal indigo infamous inflatable inky itchy ivory jacked jade janky jaunty jazzy jolly juicy jumbo jumpy keen khaki knockoff kooky lanky lavish lawless lazy leafy lemon lifted lilac lime lofty loopy loud lowrider lucky lunar lush magenta magic mango mangy marble marine maximum mellow merry messy mighty milky mini minty misty modded molten moody mossy muddy muggy mystic nautical navy neon nimble notorious nutty ocean oily olive opal orange overcooked overdressed overdue panicked pastel peachy pearl peppy perky petite pink plaid playful plucky plump plush polar posh puffy purple quaint questionable quirky rabid radiant radical rainy reckless red rickety roaring rocky rogue rolling rosy rowdy royal ruby rugged runaway rusty salty sandy scaly scrappy sequined shady shifty shiny shirtless shoeless silky silver sketchy sleazy slick slimy sloppy smoky snappy sneaky snowy sockless soggy solar souped spicy sporty startled steamy sticky stinky stolen stormy stunned sugary sunbaked sunbleached sunburnt sunny sunstruck super suspicious swampy sweaty tacky tangy tanned tiny tipsy toasty toothless topaz tropic tubular turbocharged unhinged uninsured unlicensed velvet violet wacky wanted wavy windy witty wonky zesty'.split(' ');
+const SAVE_NOUN = 'airboat airhorn airport alibi alligator ant arcade armadillo awning bagel bailbond bait banana bandana bandit banjo banyan barbecue barge barrel baseball bat bay bbgun beach beacon beeper beercan bellyflop bicycle bigfoot biker bikini billboard bingo birdbath blimp boardwalk boat bobber bobblehead bobcat bongo boombox boot bouncer bounty breeze bridge buggy bungalow buoy burrito bus butterfly buzzard cabana cabbie cabin cactus camper canal cannonball canoe captain caravan cardinal carnival carousel cart casino cassette catfish causeway cherry chupacabra cigar citrus clam clipper clunker coaster cocoa coconut conch condo cooler corndog corral cousin cowboy crab crane creek croc crocodile cruiser cypress daiquiri daredevil deputy derby dinghy dock dolphin donut drifter drum dugout dumpster dune eagle egret fannypack ferry fireant firefly fireworks flamingo fleamarket flipflop float fountain frog fugitive funnelcake garage gaspump gator gazebo gecko getaway getawaycar glider gnome golfcart grandpa grifter grill grouper grove guitar gull gumbo hammock harbor hawk headlock heatwave heron hibiscus hillbilly hitchhiker hotdog hottub hoverboard hurricane ibis iguana inlet island jacket jackpot jalopy jeep jetski jetty jorts juggler jukebox karaoke kayak key kingpin kite lagoon landlord lawnchair lawnmower lawsuit leafblower lifeguard lighthouse lightning limo lizard lobster lotto lounge lovebug mailbox mailman mall manatee margarita marina marlin marsh mascot meadow mermaid minivan mixtape monorail monstertruck moped mosquito motel mudflap mugshot mullet muumuu neighbor nunchuck orchid osprey otter outlaw oyster pager palm panther parade parrot pawnshop payphone pelican pickup pier pinata pineapple pirate pizza plaza pompano pool porch possum pretzel pylon python raccoon racetrack radio raft ranch reef retiree roach rocket rodeo rooster sailboat sandal sandspur sawgrass scooter scratcher seashell shark sheriff shrimp sinkhole skateboard skiff skunkape slingshot snapper snorkel snowbird sombrero speedboat speedo sponge spoonbill squid starfish stingray stuntman sunbather sunburn sunscreen sunset suplex surfboard swamp swampboat taco tanline tarpon tattoo taxidermy tiki timeshare tornado tortoise toucan tourist tower tracksuit trailer trolley trophy trucker tugboat turtle ufo ukulele umbrella uncle unicycle visor vulture waffle wahoo warrant waterpark waterslide waterspout wave weedwhacker whale wingnut wrestler yacht yardsale yoyo zebra'.split(' ');
+function newSaveCode() {
+  const h = Utilities.getUuid().replace(/-/g, ''), n = i => parseInt(h.slice(i, i + 8), 16);
+  const cap = w => w[0].toUpperCase() + w.slice(1);
+  return cap(SAVE_ADJ[n(0) % SAVE_ADJ.length]) + ' ' + cap(SAVE_NOUN[n(8) % SAVE_NOUN.length]) + ' ' + String(n(16) % 100).padStart(2, '0');
 }
 function ensureTab(ss, tabName, head) {
   if (!ss.getSheetByName(tabName)) ss.insertSheet(tabName).appendRow(head);
@@ -326,7 +377,14 @@ function table(ss, tabName) {
   const sh = ss.getSheetByName(tabName);
   if (!sh || !sh.getLastRow()) return {sh, head: [], rows: []};
   const v = sh.getDataRange().getDisplayValues(), head = v[0].map(h => String(h).trim());
-  return {sh, head, rows: v.slice(1).filter(r => r.some(x => x !== '')).map(r => { const o = {}; head.forEach((h, i) => { if (h) o[h] = r[i]; }); return o; })};
+  const rows = [];
+  v.slice(1).forEach((r, i) => {
+    if (!r.some(x => x !== '')) return;
+    const o = {}; head.forEach((h, j) => { if (h) o[h] = r[j]; });
+    Object.defineProperty(o, '_row', {value: i + 2}); // the row number in the Sheet (not copied anywhere)
+    rows.push(o);
+  });
+  return {sh, head, rows};
 }
 function readCaches(ss) {
   return table(ss, 'Caches').rows.filter(c => c.id && c.status !== 'private' && c.status !== 'archived');
@@ -344,6 +402,13 @@ function append(sheet, rec) {
     if (typeof v === 'string') return v === '' ? '' : "'" + v;
     return v;
   }));
+}
+// Writes one cell by header name, adding the column if it's new. Text stays text.
+function setCell(sheet, rowNum, key, value) {
+  const head = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0];
+  let col = head.indexOf(key) + 1;
+  if (!col) { col = (head.filter(String).length ? sheet.getLastColumn() : 0) + 1; sheet.getRange(1, col).setValue(key); }
+  sheet.getRange(rowNum, col).setValue(typeof value === 'string' && value ? "'" + value : value);
 }
 function addPoints(pts, r) {
   r = Object.assign({submittedAt: new Date().toISOString()}, r);

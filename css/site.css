@@ -176,3 +176,5 @@ nav a.score[aria-current=page]{background:var(--accent);color:#fff}
 .badge.easy{background:#1f8a4c;color:#fff}
 #buy[disabled]{opacity:.55;cursor:not-allowed}
 .types button.locked{opacity:.6}
+.savecard{border:2px solid var(--accent);margin-bottom:14px}.savecard h2{margin-bottom:4px}
+.savecode{font:700 clamp(26px,7vw,36px)/1.15 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:6px 0 10px;color:var(--acc-ink);overflow-wrap:anywhere}
