@@ -15,6 +15,7 @@ This is the private-beta site: plain HTML, CSS and JavaScript, served by GitHub 
 | `settings.html` | Units switch, site version and the change log (update it with every merge) |
 | `hide.html` | Hide a cache in four steps; goes to the Sheet's Hides tab |
 | `log.html` | Log a find; goes to the Sheet's Logs tab |
+| `fame.html` | Hall of fame: proof photos reviewers picked to keep (Logs column `fame`) |
 | `help.html` | Player help: how it works, cache types, addresses, logging, PS5 photo tips, house rules |
 | `review.html` | Reviewer checklist |
 | `about.html`, `privacy.html` | About the site and what it keeps, signed Sheetcake Apps |

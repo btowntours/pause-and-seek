@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f3a42">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Hall of fame</title>
+</head>
+<body>
+<main class="wrap">
+ <h1>Hall of fame</h1>
+ <p class="lead">The best proof photos, picked by the reviewers. Most proof photos are deleted a year after the log, but these stay for good. Costumes, weird backgrounds, a rare downpour: anything that made us look twice.</p>
+ <div class="fame" id="fame"><p class="meta">Loading…</p></div>
+</main>
+<div id="lightbox"><img alt=""></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/points.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script>
+(async function () {
+  const {$, esc} = PS, box = document.getElementById('fame'), lb = document.getElementById('lightbox');
+  const month = m => { const d = new Date(m + '-15T12:00'); return isNaN(d) ? m : d.toLocaleDateString(undefined, {month: 'long', year: 'numeric'}); };
+  try {
+    const list = await PS_DATA.getFame();
+    box.innerHTML = list.map(f => `<figure><img src="${esc(PS_DATA.photoUrl(f.photo, 800))}" data-big="${esc(PS_DATA.photoUrl(f.photo, 1600))}" alt="Proof photo by ${esc(f.player)}" loading="lazy">
+      <figcaption><b>${esc(f.player)}</b><span class="meta">${esc(month(f.month))} · <a href="cache.html?id=${encodeURIComponent(f.cacheId)}">${esc(f.cacheName || f.cacheId)}</a></span></figcaption></figure>`).join('')
+      || '<p class="meta">Nothing here yet. Take a great proof photo and you could be first.</p>';
+  } catch (e) { box.innerHTML = '<p class="meta">The hall of fame can\'t be loaded right now. Try again in a moment.</p>'; }
+  box.addEventListener('click', e => { const i = e.target.closest('img'); if (i) { lb.querySelector('img').src = i.dataset.big; lb.classList.add('on'); } });
+  lb.addEventListener('click', () => lb.classList.remove('on'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); });
+})();
+</script>
+</body>
+</html>

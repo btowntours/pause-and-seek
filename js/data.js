@@ -64,8 +64,15 @@
   // One call to the Sheet per page: the public cache list, this browser's points and earned hints,
   // and the hidden word if it's on this page. Exact spots and hint answers never sit in a public file:
   // the Sheet hands out only what this browser has paid for or found.
+  //
+  // Speed: the Sheet takes a second or two to answer, so each browser keeps a copy of the last answer
+  // (the public cache list and its own points and hints, never the hidden word). Pages draw straight away
+  // from that copy, and redraw when the fresh answer arrives ('ps-caches' and 'ps-points' events).
   let state = null, reveals = {};
+  const SKEY = 'ps-state-v1';
   const here = () => (location.pathname.split('/').pop() || 'index.html') + location.search;
+  const kept = (() => { try { const k = JSON.parse(localStorage.getItem(SKEY) || 'null'); return k && Array.isArray(k.caches) && Date.now() - k.t < 7 * 864e5 ? k : null; } catch (e) { return null; } })();
+  if (kept) useMe(kept.me, true);
   function loadState() {
     if (state) return state;
     state = (async () => {
@@ -77,23 +84,31 @@
         const d = await r.json();
         if (!Array.isArray(d.caches)) throw new Error(d.error || 'no caches');
         useMe(d.me);
+        try { localStorage.setItem(SKEY, JSON.stringify({t: Date.now(), caches: d.caches, me: d.me || null})); } catch (e) {}
+        if (cache && kept && JSON.stringify(kept.caches) !== JSON.stringify(d.caches)) {
+          cache = tidy(d.caches);
+          document.dispatchEvent(new CustomEvent('ps-caches'));
+        }
         return d;
       } catch (e) { console.warn('Google Sheet not reachable, using data/caches.json', e); return null; }
     })();
     return state;
   }
   // The Sheet's copy of this browser's points is the real one; the browser keeps a copy for the score in the corner.
-  function useMe(me) {
+  function useMe(me, quiet) {
     if (!me) return;
     reveals = me.reveals || {};
-    window.PS_POINTS?.setLedger(me.ledger || []);
+    if (!quiet) window.PS_POINTS?.setLedger(me.ledger || []);
   }
   const reveal = id => reveals[id] || null;
   const online = async () => !!(await loadState());
 
   let cache = null;
-  async function getCaches() {
-    if (cache) return cache;
+  const tidy = rows => rows.map(clean).filter(c => c.id && c.status !== 'archived' && c.status !== 'private');
+  // fresh: wait for the Sheet instead of using this browser's copy (a cache page for a brand-new cache).
+  async function getCaches(fresh) {
+    if (cache && !fresh) return cache;
+    if (kept && !fresh) { loadState(); return (cache = tidy(kept.caches)); }
     const st = await loadState();
     let rows = st ? st.caches : null;
     if (!rows) {
@@ -101,15 +116,25 @@
       if (!r.ok) throw new Error('Could not read data/caches.json (' + r.status + ')');
       rows = await r.json();
     }
-    cache = rows.map(clean).filter(c => c.id && c.status !== 'archived' && c.status !== 'private');
+    cache = tidy(rows);
     return cache;
   }
-  async function getCache(id) { return (await getCaches()).find(c => c.id === id) || null; }
+  async function getCache(id) { return (await getCaches()).find(c => c.id === id) || (kept ? (await getCaches(true)).find(c => c.id === id) : null) || null; }
+  // This cache page's logs (newest first), straight from the Sheet. null if the Sheet can't be reached.
+  async function getLogs() { const st = await loadState(); return st ? st.logs || [] : null; }
+  async function getFame() {
+    if (!cfg.submitUrl) return [];
+    const r = await fetch(cfg.submitUrl + '?tab=fame', {cache: 'no-store'});
+    const d = await r.json(); if (!Array.isArray(d.fame)) throw new Error(d.error || 'no list');
+    return d.fame;
+  }
+  // A Drive photo's picture link (proof photos are shared as "anyone with the link").
+  const photoUrl = (id, w = 800) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
   async function hiddenWord() { const st = await loadState(); return st?.word || null; }
 
-  // Photos are shrunk in the browser to about 200 KB (JPEG, at most 1600 px) before they're sent.
+  // Photos are shrunk in the browser to about 300 KB (JPEG, at most 1600 px) before they're sent.
   const fileInfo = f => ({name: f.name, sizeKB: Math.round(f.size / 1024), type: f.type});
-  const TARGET = 200 * 1024;
+  const TARGET = 300 * 1024;
   function shrink(f) {
     return new Promise(res => {
       const img = new Image(), url = URL.createObjectURL(f);
@@ -175,7 +200,8 @@
     return best;
   }
 
-  window.PS_DATA = {getCaches, getCache, getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, saveCode, saveCard, reveal, online, hiddenWord, loadState,
+  window.PS_DATA = {getCaches, getCache, getLogs, getFame, photoUrl,
+    flagLog: (logId, reason) => submit('flag', {logId, reason}), fameLog: (logId, on) => submit('fame', {logId, on}), getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, saveCode, saveCard, reveal, online, hiddenWord, loadState,
     submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p),
     buyHint: id => submit('hint', {cacheId: id}),
     restore: async (player, code) => { const r = await submit('restore', {player, saveCode: code}); if (r.ok) { setPlayer(r.data.player); keepSave(r.data.player, code); } return r; }, checkAnswer: (id, key) => submit('answer', {cacheId: id, key})};

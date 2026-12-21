@@ -1,10 +1,24 @@
 (async function () {
   const {$, esc} = PS, P = PS_POINTS;
-  const all = (await PS_DATA.getCaches().catch(() => [])).filter(c => c.type === 'Photohunt');
-  let filter = new URLSearchParams(location.search).get('f') || 'all';
-  // easy starters first, so new players see somewhere to begin
-  all.sort((a, b) => P.isEasy(b) - P.isEasy(a));
+  let all = (await PS_DATA.getCaches().catch(() => [])).filter(c => c.type === 'Photohunt');
+  const qs = new URLSearchParams(location.search);
+  let filter = qs.get('f') || 'all';
+  let sort = (() => { try { return qs.get('sort') || localStorage.getItem('ps-sort') || 'easy'; } catch { return 'easy'; } })();
+  const stars = c => Number(c.difficulty) + Number(c.terrain);
+  const SORTS = {
+    easy: (a, b) => P.isEasy(b) - P.isEasy(a), // easy starters first, so new players see somewhere to begin
+    new: (a, b) => String(b.published || '').localeCompare(String(a.published || '')) || b.id.localeCompare(a.id, undefined, {numeric: true}),
+    az: (a, b) => a.name.localeCompare(b.name),
+    dt: (a, b) => stars(a) - stars(b) || a.name.localeCompare(b.name),
+    td: (a, b) => stars(b) - stars(a) || a.name.localeCompare(b.name)
+  };
+  if (!SORTS[sort]) sort = 'easy';
+  $('gsort').value = sort;
+  $('gsort').addEventListener('change', () => { sort = $('gsort').value; try { localStorage.setItem('ps-sort', sort); } catch {} draw(); });
+  // a fresh cache list from the Sheet (this page first draws from the copy kept in this browser)
+  document.addEventListener('ps-caches', async () => { all = (await PS_DATA.getCaches()).filter(c => c.type === 'Photohunt'); draw(); });
   function draw() {
+    all.sort(SORTS[sort]);
     $('bal').textContent = P.balance();
     const vis = all.filter(c => filter === 'all' || (filter === 'easy' ? P.isEasy(c) : (filter === 'found') === P.hasFound(c.id)));
     $('gallery').innerHTML = vis.map(c => {
