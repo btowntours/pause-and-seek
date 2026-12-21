@@ -1,61 +1,313 @@
 // Pause & Seek: Google Apps Script backend.
-// Paste this whole file into an Apps Script project (script.google.com > New project, or the Sheet's
-// Extensions > Apps Script), replacing what's there,
-// then Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone.
+// Paste this whole file into the Apps Script project, replacing what's there, save, then
+// Deploy > Manage deployments > pencil > Version: New version > Deploy (the /exec URL stays the same).
 // See docs/BACKEND.md.
 //
-// GET  ?tab=caches       Caches tab as CSV (private and archived rows left out)
-// GET  ?tab=leaderboard  points per player as JSON
-// POST {form: 'log' | 'hide' | 'report' | 'points', ...}  adds a row to Logs, Hides, Reports or Points
+// This file is public (it's in the site's GitHub repo), so it holds NO secrets. Exact cache spots,
+// hint text and the weekly hidden word live only in the Sheet. The script hands a player only what
+// they have earned: a hint they paid for, or everything once they've logged a find.
+//
+// GET  ?tab=state&device=D&page=P  everything a page needs, as JSON: public cache list, this browser's
+//                                  points and earned hints, and the hidden word if it's on page P
+// GET  ?tab=caches                 public cache list as CSV (secret columns left out)
+// GET  ?tab=leaderboard            points earned per player, worked out from Logs and Caches only
+// POST {form: 'log' | 'hide' | 'report' | 'hint' | 'answer', device, ...}
 
 // The Pause & Seek Sheet. Opening it by id lets this run as a bound or a standalone script.
 const SHEET_ID = '1PeFec1d0bRGq3RHRz1xXFgWUootGqqBYo-WK4d4PBsQ';
 const book = () => SpreadsheetApp.openById(SHEET_ID);
-
-const TABS = {log: 'Logs', hide: 'Hides', report: 'Reports', points: 'Points'};
 const PHOTO_FOLDER = 'Pause & Seek photos';
-const FTF_POINTS = 25; // first to find bonus, same as js/points.js
+
+// ---- points (keep in step with js/points.js) ----
+const HINTS = [{key: 'region', label: 'Region', cost: 5}, {key: 'town', label: 'Town', cost: 10},
+               {key: 'square', label: '100 m address', cost: 20}, {key: 'exact', label: 'Exact address', cost: 40}];
+const FIND_BASE = 20, FIND_PER_STAR = 10, FTF_POINTS = 25, HIDE_POINTS = 50, WORD_POINTS = 15;
+const UNLOCK_FINDS = 2, STAFF = ['maestro'];
+
+// ---- what the public never gets ----
+// Photohunt rows: the spot and everything the hint ladder unlocks. Every row: the Mystery answer hash.
+const HUNT_SECRET = ['x', 'y', 'radius', 'region', 'town', 'area', 'clue', 'hint', 'note', 'answerHash'];
+const ALWAYS_SECRET = ['answerHash'];
+
+// ---- checks ----
+const TYPES = ['Photohunt', 'Traditional', 'Multi', 'Mystery', 'Virtual', 'Letterbox', 'Dress Code'];
+const LOG_TYPES = ['Found it', "Didn't find it", 'Note'];
+const REPORT_REASONS = ['Story spoiler', 'Nudity or hate symbols', "Someone's personal info", "Can't be reached in free roam", 'Spot or hints look wrong', 'Something else'];
+const MAX_PHOTO_BYTES = 450 * 1024; // the site shrinks photos to about 200 KB; this leaves room
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+// how many sends one browser gets in a window: [count, seconds]
+const RATE = {log: [10, 600], hide: [5, 600], report: [10, 600], hint: [30, 600], answer: [30, 3600]};
+
+// ---- hidden word: one row per week in the "Hidden words" tab (word, page, selector, how). ----
+// Row 2 is the week starting Monday 2026-12-21 7:41 AM Indianapolis, row 3 the next week, and so on.
+// When the list runs out it starts again from the top.
+const WORD_START = Date.UTC(2026, 11, 21, 12, 41), WEEK = 7 * 24 * 3600 * 1000;
+
+const AX = -16400, AY = 16400; // Leonida address grid origin (js/geo.js)
+
+// =====================================================================================
 
 function doGet(e) {
-  const tab = (e && e.parameter.tab) || 'caches';
-  if (tab === 'leaderboard') return json(leaderboard());
-  const rows = book().getSheetByName('Caches').getDataRange().getDisplayValues();
-  const head = rows[0], st = head.indexOf('status');
-  const keep = rows.filter((r, i) => i === 0 || (r[0] && r[st] !== 'private' && r[st] !== 'archived'));
-  const csv = keep.map(r => r.map(v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v).join(',')).join('\n');
-  return ContentService.createTextOutput(csv).setMimeType(ContentService.MimeType.CSV);
+  const p = (e && e.parameter) || {};
+  try {
+    const ss = book();
+    if (p.tab === 'leaderboard') return json(leaderboard(ss));
+    if (p.tab === 'state') {
+      const caches = readCaches(ss);
+      const out = {caches: caches.map(publicCache)};
+      if (okDevice(p.device)) out.me = me(ss, p.device, caches);
+      const w = weekWord(ss);
+      if (w && p.page && samePage(w.page, p.page)) out.word = {word: w.word, selector: w.selector, how: w.how};
+      return json(out);
+    }
+    // default: the public cache list as CSV
+    const rows = readCaches(ss).map(publicCache);
+    const head = [];
+    rows.forEach(r => Object.keys(r).forEach(k => { if (!head.includes(k)) head.push(k); }));
+    const q = v => { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const csv = [head.join(',')].concat(rows.map(r => head.map(k => q(r[k])).join(','))).join('\n');
+    return ContentService.createTextOutput(csv).setMimeType(ContentService.MimeType.CSV);
+  } catch (err) {
+    return json({ok: false, error: String(err)});
+  }
 }
 
 function doPost(e) {
+  let rec;
+  try { rec = JSON.parse(e.postData.contents); } catch (err) { return json({ok: false, error: 'Bad request.'}); }
+  const form = rec && rec.form;
+  if (form === 'points') return json({ok: false, error: 'This page is out of date. Refresh it and try again.'});
+  if (!RATE[form]) return json({ok: false, error: 'Unknown form.'});
+  if (!okDevice(rec.device)) return json({ok: false, error: 'Refresh the page and try again.'});
+  if (!rateOk(form, rec.device)) return json({ok: false, error: 'Too many tries. Give it a few minutes.'});
+
+  // One send at a time, so two players can't both be first to find, and points can't be spent twice.
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(25000)) return json({ok: false, error: 'The site is busy. Try again in a moment.'});
   try {
-    const rec = JSON.parse(e.postData.contents);
-    const name = TABS[rec.form];
-    if (!name) return json({ok: false, error: 'unknown form'});
-    delete rec.form;
     const ss = book();
-    // Photos arrive as {name, type, data: base64}; save them to Drive and keep the link.
-    for (const k of Object.keys(rec)) if (rec[k] && typeof rec[k] === 'object' && rec[k].data) rec[k] = savePhoto(rec[k], rec);
-    const out = {ok: true};
-    if (name === 'Logs' && rec.logType === 'Found it') {
-      rec.firstToFind = !alreadyFound(ss, rec.cacheId);
-      if (rec.firstToFind) {
-        append(ss.getSheetByName('Points'), {submittedAt: rec.submittedAt, player: rec.player, device: rec.device, kind: 'ftf', ref: rec.cacheId, pts: FTF_POINTS, note: 'First to find ' + rec.cacheId});
-        out.firstToFind = FTF_POINTS;
-      }
-    }
-    append(ss.getSheetByName(name), rec);
-    if (rec.player && rec.device) claimPoints(ss, rec.device, rec.player);
+    const out = ({log: postLog, hide: postHide, report: postReport, hint: postHint, answer: postAnswer})[form](ss, rec);
+    if (out.ok && form !== 'answer') out.me = me(ss, rec.device, readCaches(ss));
     return json(out);
   } catch (err) {
-    return json({ok: false, error: String(err)});
+    if (err && err.player) return json({ok: false, error: err.message});
+    return json({ok: false, error: 'Something went wrong on our side. Try again in a moment.'});
   } finally {
     lock.releaseLock();
   }
 }
 
-// Adds one row, matching keys to the header. New keys get a new column.
+// ---- forms ----
+
+function postLog(ss, rec) {
+  const caches = readCaches(ss), c = caches.find(k => k.id === rec.cacheId && k.status === 'published');
+  if (!c) fail('That cache isn\'t open for logs.');
+  const logType = pick(rec.logType, LOG_TYPES, 'log type');
+  const player = name(rec.player);
+  const text = str(rec.text, 2000), word = str(rec.hiddenWord, 30).toUpperCase().replace(/[^A-Z]/g, '');
+  const logs = table(ss, 'Logs').rows;
+  const out = {ok: true, earned: {}};
+  let photo = '';
+  if (logType === 'Found it') {
+    if (!rec.proofPhoto) fail('A proof photo is needed for a find.');
+    const mine = logs.some(r => r.cacheId === c.id && r.logType === 'Found it' && (r.device === rec.device || lower(r.player) === lower(player)));
+    if (mine) fail('You\'ve already logged a find on this cache.');
+  }
+  if (rec.proofPhoto) photo = savePhoto(checkPhoto(rec.proofPhoto), player + ' - ' + c.id);
+  const now = new Date().toISOString();
+  const row = {submittedAt: now, cacheId: c.id, logType, player, hiddenWord: word, text, proofPhoto: photo, firstToFind: false, device: rec.device};
+  const pts = table(ss, 'Points');
+  if (logType === 'Found it') {
+    row.firstToFind = !logs.some(r => r.cacheId === c.id && r.logType === 'Found it' && String(r.approved).toLowerCase() !== 'no');
+    const v = findValue(c);
+    addPoints(pts, {player, device: rec.device, kind: 'find', ref: c.id, pts: v, note: 'Found ' + c.name});
+    out.earned.find = v;
+    if (row.firstToFind) {
+      addPoints(pts, {player, device: rec.device, kind: 'ftf', ref: c.id, pts: FTF_POINTS, note: 'First to find ' + c.name});
+      out.earned.ftf = FTF_POINTS; out.firstToFind = FTF_POINTS;
+    }
+  }
+  // Hidden word: checked here, never in the browser. Once a week per browser and per player name.
+  const w = weekWord(ss);
+  if (word && w) {
+    if (word !== w.word) out.word = 'wrong';
+    else if (pts.rows.some(r => r.kind === 'word' && r.ref === w.week && (r.device === rec.device || lower(r.player) === lower(player)))) out.word = 'already';
+    else { addPoints(pts, {player, device: rec.device, kind: 'word', ref: w.week, pts: WORD_POINTS, note: 'Found the hidden word (week of ' + w.week + ')'}); out.word = 'ok'; out.earned.word = WORD_POINTS; }
+  }
+  append(table(ss, 'Logs').sh, row);
+  claimPoints(ss, rec.device, player);
+  return out;
+}
+
+function postHide(ss, rec) {
+  const caches = readCaches(ss);
+  const hider = name(rec.hider);
+  const cacheName = str(rec.name, 60); if (!cacheName) fail('Give the cache a name.');
+  const type = pick(rec.type, TYPES, 'cache type');
+  const difficulty = stars(rec.difficulty, 'difficulty'), terrain = stars(rec.terrain, 'terrain');
+  const x = Number(rec.x), y = Number(rec.y);
+  if (!isFinite(x) || !isFinite(y) || Math.abs(x) > 16400 || Math.abs(y) > 16400) fail('Put a pin on the map.');
+  let radius = '';
+  if (rec.radius != null && rec.radius !== '') { radius = Number(rec.radius); if (!(radius >= 10 && radius <= 1000)) fail('That search circle size isn\'t allowed.'); }
+  if (!rec.spotPhoto) fail('A spot photo is needed.');
+  if (!(rec.checks && rec.checks.freeRoam && rec.checks.noSpoilers)) fail('Tick the spoiler and free-roam boxes.');
+  // Find two of a type before hiding one (types with fewer than two listed caches stay open).
+  const listed = caches.filter(c => c.type === type && c.status === 'published').length;
+  if (listed >= UNLOCK_FINDS && !STAFF.includes(lower(hider))) {
+    const ids = table(ss, 'Points').rows.filter(r => r.kind === 'find' && r.device === rec.device).map(r => r.ref);
+    const n = caches.filter(c => c.type === type && ids.includes(c.id)).length;
+    if (n < UNLOCK_FINDS) fail('Find ' + (UNLOCK_FINDS - n) + ' more ' + type + ' caches before you hide one.');
+  }
+  const near = nearest({x, y}, caches);
+  const tag = hider + ' - ' + cacheName;
+  const row = {
+    submittedAt: new Date().toISOString(), name: cacheName, type, difficulty, terrain, x: Math.round(x), y: Math.round(y),
+    address: str(rec.address, 60), radius, region: str(rec.region, 60), town: str(rec.town, 60),
+    collectible: !!rec.collectible, status: rec.collectible ? 'private' : 'pending review',
+    clue: str(rec.clue, 1500), hint: str(rec.hint, 500), logCondition: str(rec.logCondition, 300),
+    walkingDirections: str(rec.walkingDirections, 1500), hider,
+    spotPhoto: savePhoto(checkPhoto(rec.spotPhoto), tag + ' - spot'),
+    pauseMap: rec.pauseMap ? savePhoto(checkPhoto(rec.pauseMap), tag + ' - pause map') : '',
+    nearestCache: near ? {id: near.c.id, metres: Math.round(near.d)} : '',
+    checks: {freeRoam: true, noSpoilers: true, phoneInPhoto: !!rec.checks.phoneInPhoto}, device: rec.device
+  };
+  append(table(ss, 'Hides').sh, row);
+  const out = {ok: true, earned: {}};
+  // Beta: hide points are paid when the form is sent, once per cache name per browser.
+  const pts = table(ss, 'Points');
+  if (!pts.rows.some(r => r.kind === 'hide' && r.device === rec.device && lower(r.ref) === lower(cacheName))) {
+    addPoints(pts, {player: hider, device: rec.device, kind: 'hide', ref: cacheName, pts: HIDE_POINTS, note: 'Hid ' + cacheName});
+    out.earned.hide = HIDE_POINTS;
+  }
+  claimPoints(ss, rec.device, hider);
+  return out;
+}
+
+function postReport(ss, rec) {
+  const c = readCaches(ss).find(k => k.id === rec.cacheId);
+  if (!c) fail('Unknown cache.');
+  append(table(ss, 'Reports').sh, {submittedAt: new Date().toISOString(), cacheId: c.id, reason: pick(rec.reason, REPORT_REASONS, 'reason'),
+    note: str(rec.note, 500), player: str(rec.player, 30), device: rec.device});
+  return {ok: true};
+}
+
+// Buy the next Photohunt hint. The price and the balance are both worked out here, from the Points tab.
+function postHint(ss, rec) {
+  const caches = readCaches(ss), c = caches.find(k => k.id === rec.cacheId);
+  if (!c || c.type !== 'Photohunt' || c.status !== 'published') fail('Hints aren\'t open for this cache.');
+  const pts = table(ss, 'Points'), mine = pts.rows.filter(r => r.device === rec.device);
+  const bought = mine.filter(r => r.kind === 'hint' && r.ref === c.id).length;
+  if (bought >= maxHints(c)) fail('No more hints for this cache.');
+  if (mine.some(r => r.kind === 'find' && r.ref === c.id)) fail('You found this one, so every hint is already open.');
+  const h = HINTS[bought], bal = mine.reduce((a, r) => a + (Number(r.pts) || 0), 0);
+  if (bal < h.cost) fail('You need ' + h.cost + ' points for this hint and have ' + bal + '. Find an easy cache to earn hint points.');
+  addPoints(pts, {player: str(rec.player, 30), device: rec.device, kind: 'hint', ref: c.id, pts: -h.cost, note: h.label + ' hint: ' + c.name});
+  return {ok: true, step: bought + 1};
+}
+
+// Check a Mystery answer (a Leonida address the page has already turned into "word word 00").
+function postAnswer(ss, rec) {
+  const c = readCaches(ss).find(k => k.id === rec.cacheId && k.type === 'Mystery');
+  if (!c || !c.answerHash) fail('No puzzle to check here.');
+  const key = str(rec.key, 60).toLowerCase();
+  return {ok: true, correct: !!key && sha256(key) === String(c.answerHash).toLowerCase()};
+}
+
+// ---- what a browser has earned ----
+
+function me(ss, device, caches) {
+  const rows = table(ss, 'Points').rows.filter(r => r.device === device);
+  const ledger = rows.map(r => ({t: r.submittedAt, kind: r.kind, ref: r.ref, pts: Number(r.pts) || 0, note: r.note}));
+  const reveals = {};
+  for (const c of caches) {
+    if (c.type !== 'Photohunt') continue;
+    const steps = rows.filter(r => r.kind === 'hint' && r.ref === c.id).length;
+    const found = rows.some(r => r.kind === 'find' && r.ref === c.id);
+    if (steps || found) reveals[c.id] = reveal(c, steps, found);
+  }
+  return {ledger, balance: ledger.reduce((a, e) => a + e.pts, 0), reveals};
+}
+
+function reveal(c, steps, found) {
+  const max = maxHints(c), s = found ? max : Math.min(steps, max);
+  const o = {steps: Math.min(steps, max), found};
+  if (s >= 1) o.region = c.region || 'Leonida';
+  if (s >= 2) { o.town = c.town || ''; o.clue = c.clue || ''; }
+  if (s >= 3) { o.square = cellCentre(Number(c.x), Number(c.y)); o.note = c.note || ''; }
+  if (s >= 4) { o.x = Number(c.x); o.y = Number(c.y); o.hint = c.hint || ''; }
+  return o;
+}
+
+const maxHints = c => tags(c).includes('Collectible') ? 2 : HINTS.length;
+const tags = c => String(c.tags || '').split(';').map(s => s.trim()).filter(Boolean);
+const findValue = c => FIND_BASE + Math.round(FIND_PER_STAR * (Number(c.difficulty) + Number(c.terrain)));
+function cellCentre(x, y) { const col = Math.floor((x - AX) / 100), row = Math.floor((AY - y) / 100); return {x: AX + col * 100 + 50, y: AY - row * 100 - 50}; }
+
+function publicCache(c) {
+  const o = Object.assign({}, c);
+  (c.type === 'Photohunt' ? HUNT_SECRET : ALWAYS_SECRET).forEach(k => delete o[k]);
+  return o;
+}
+
+// ---- leaderboard: from the Sheet only, never from what a browser says ----
+// Finds (once per player and cache, unless a reviewer marked the log approved = no), first to find,
+// the hidden word (once per week), and caches the player hid that are published.
+function leaderboard(ss) {
+  const caches = readCaches(ss), byId = {};
+  caches.forEach(c => byId[c.id] = c);
+  const tot = {}, seen = {}, names = {};
+  const add = (p, v) => { const k = lower(p); if (!k) return; names[k] = names[k] || p; tot[k] = (tot[k] || 0) + v; };
+  const logs = table(ss, 'Logs').rows.filter(r => String(r.approved).toLowerCase() !== 'no')
+    .sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));
+  const ftf = {}, words = readWords(ss);
+  for (const r of logs) {
+    const p = lower(r.player);
+    if (r.logType === 'Found it' && byId[r.cacheId] && !seen[p + '|' + r.cacheId]) {
+      seen[p + '|' + r.cacheId] = 1;
+      add(r.player, findValue(byId[r.cacheId]));
+      if (!ftf[r.cacheId]) { ftf[r.cacheId] = 1; add(r.player, FTF_POINTS); }
+    }
+    const w = words.length ? weekWordAt(words, new Date(r.submittedAt).getTime()) : null;
+    if (w && r.hiddenWord && String(r.hiddenWord).toUpperCase() === w.word && !seen[p + '|w|' + w.week]) { seen[p + '|w|' + w.week] = 1; add(r.player, WORD_POINTS); }
+  }
+  for (const c of caches) if (c.status === 'published' && c.hider) add(c.hider, HIDE_POINTS);
+  return Object.keys(tot).map(k => ({player: names[k], points: tot[k]})).sort((a, b) => b.points - a.points);
+}
+
+// ---- hidden word ----
+function readWords(ss) {
+  return table(ss, 'Hidden words').rows.filter(r => r.word)
+    .map(r => ({word: String(r.word).toUpperCase().replace(/[^A-Z]/g, ''), page: String(r.page || ''), selector: String(r.selector || ''), how: String(r.how || 'beforeend')}));
+}
+function weekWordAt(words, t) {
+  const i = Math.max(0, Math.floor((t - WORD_START) / WEEK));
+  const w = Object.assign({}, words[i % words.length]);
+  w.week = Utilities.formatDate(new Date(WORD_START + i * WEEK), 'America/Indiana/Indianapolis', 'yyyy-MM-dd');
+  return w;
+}
+function weekWord(ss) { const words = readWords(ss); return words.length ? weekWordAt(words, Date.now()) : null; }
+// page "cache.html?id=PS-05" matches "cache.html?id=PS-05&x=1"; page "credits.html" matches "credits.html"
+function samePage(want, have) {
+  const [wp, wq] = String(want).split('?'), [hp, hq] = String(have).split('?');
+  if ((wp || 'index.html') !== (hp || 'index.html')) return false;
+  if (!wq) return true;
+  const hv = {}; String(hq || '').split('&').forEach(kv => { const [k, v] = kv.split('='); hv[k] = decodeURIComponent(v || ''); });
+  return wq.split('&').every(kv => { const [k, v] = kv.split('='); return hv[k] === decodeURIComponent(v || ''); });
+}
+
+// ---- Sheet helpers ----
+
+// Reads a tab by its header names, as text. Columns can move or be added without breaking anything.
+function table(ss, tabName) {
+  const sh = ss.getSheetByName(tabName);
+  if (!sh || !sh.getLastRow()) return {sh, head: [], rows: []};
+  const v = sh.getDataRange().getDisplayValues(), head = v[0].map(h => String(h).trim());
+  return {sh, head, rows: v.slice(1).filter(r => r.some(x => x !== '')).map(r => { const o = {}; head.forEach((h, i) => { if (h) o[h] = r[i]; }); return o; })};
+}
+function readCaches(ss) {
+  return table(ss, 'Caches').rows.filter(c => c.id && c.status !== 'private' && c.status !== 'archived');
+}
+// Adds one row, matching keys to the header. New keys get a new column at the end.
 function append(sheet, rec) {
   let head = sheet.getLastColumn() ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] : [];
   const extra = Object.keys(rec).filter(k => !head.includes(k));
@@ -64,45 +316,88 @@ function append(sheet, rec) {
     const v = rec[k];
     if (v === undefined || v === null) return '';
     if (typeof v === 'object') return JSON.stringify(v);
-    if (typeof v === 'string' && /^[=+\-@]/.test(v) && isNaN(Number(v))) return "'" + v; // no formulas from players
+    // Text stays text: no formulas from players, and ids like "0123e456" aren't turned into numbers or dates.
+    if (typeof v === 'string') return v === '' ? '' : "'" + v;
     return v;
   }));
 }
-
-function alreadyFound(ss, cacheId) {
-  const rows = ss.getSheetByName('Logs').getDataRange().getValues(), h = rows[0];
-  const c = h.indexOf('cacheId'), t = h.indexOf('logType');
-  return rows.slice(1).some(r => r[c] === cacheId && r[t] === 'Found it');
+function addPoints(pts, r) {
+  r = Object.assign({submittedAt: new Date().toISOString()}, r);
+  append(pts.sh, r);
+  pts.rows.push(Object.assign({}, r, {pts: String(r.pts)}));
 }
-
-// Points rows sent before the player typed their name carry only the device id; fill the name in.
+// Points rows sent before the player typed their name carry only the browser id; fill the name in.
 function claimPoints(ss, device, player) {
   const sh = ss.getSheetByName('Points'), rows = sh.getDataRange().getValues(), h = rows[0];
   const p = h.indexOf('player'), d = h.indexOf('device');
   for (let i = 1; i < rows.length; i++) if (rows[i][d] === device && !rows[i][p]) sh.getRange(i + 1, p + 1).setValue(player);
 }
+function nearest(p, caches) {
+  let best = null;
+  for (const c of caches) {
+    if (c.type === 'Mystery' || c.status === 'needs-location' || c.x === '' || c.y === '') continue;
+    const d = Math.hypot(Number(c.x) - p.x, Number(c.y) - p.y);
+    if (!best || d < best.d) best = {c, d};
+  }
+  return best;
+}
 
-function savePhoto(ph, rec) {
+// ---- photos ----
+function checkPhoto(ph) {
+  if (!ph || typeof ph !== 'object' || typeof ph.data !== 'string') fail('That photo didn\'t come through. Try picking it again.');
+  const type = String(ph.type || '').toLowerCase();
+  if (!PHOTO_TYPES.includes(type)) fail('Photos need to be JPEG, PNG or WebP.');
+  if (ph.data.length > MAX_PHOTO_BYTES * 1.37 + 100) fail('That photo is too big. Try a smaller one.');
+  let bytes;
+  try { bytes = Utilities.base64Decode(ph.data); } catch (e) { fail('That photo didn\'t come through. Try picking it again.'); }
+  if (bytes.length > MAX_PHOTO_BYTES) fail('That photo is too big. Try a smaller one.');
+  const b = i => (bytes[i] + 256) % 256;
+  const isJpeg = b(0) === 0xFF && b(1) === 0xD8, isPng = b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4E && b(3) === 0x47;
+  const isWebp = b(0) === 0x52 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x46;
+  if (!(isJpeg || isPng || isWebp)) fail('That file doesn\'t look like a photo.');
+  return {bytes, type: isJpeg ? 'image/jpeg' : isPng ? 'image/png' : 'image/webp'};
+}
+function savePhoto(ph, label) {
   const it = DriveApp.getFoldersByName(PHOTO_FOLDER);
   const folder = it.hasNext() ? it.next() : DriveApp.createFolder(PHOTO_FOLDER);
-  const who = rec.player || rec.hider || 'player';
-  const file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(ph.data), ph.type || 'image/jpeg', who + ' - ' + (rec.cacheId || rec.name || '') + ' - ' + ph.name));
+  const ext = {'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp'}[ph.type];
+  const file = folder.createFile(Utilities.newBlob(ph.bytes, ph.type, label.replace(/[^\w .&'-]+/g, '_').slice(0, 120) + ext));
   try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
   return 'https://drive.google.com/file/d/' + file.getId() + '/view';
 }
 
-function leaderboard() {
-  const rows = book().getSheetByName('Points').getDataRange().getValues(), h = rows[0];
-  const p = h.indexOf('player'), pts = h.indexOf('pts'), tot = {};
-  for (const r of rows.slice(1)) if (r[p]) tot[r[p]] = (tot[r[p]] || 0) + Number(r[pts] || 0);
-  return Object.entries(tot).map(([player, points]) => ({player, points})).sort((a, b) => b.points - a.points);
+// ---- small checks ----
+function fail(msg) { const e = new Error(msg); e.player = true; throw e; }
+const lower = s => String(s || '').trim().toLowerCase();
+const okDevice = d => typeof d === 'string' && /^[a-z0-9]{6,16}$/.test(d);
+function str(v, max) {
+  if (v == null) return '';
+  return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
 }
-
+function name(v) {
+  const n = str(v, 30);
+  if (!n) fail('Type your player name.');
+  if (!/^[\p{L}\p{N} ._'-]+$/u.test(n)) fail('Player names can use letters, numbers, spaces and . _ \' -');
+  return n;
+}
+function pick(v, list, what) { if (!list.includes(v)) fail('Unknown ' + what + '.'); return v; }
+function stars(v, what) { const n = Number(v); if (!(n >= 1 && n <= 5 && n * 2 === Math.round(n * 2))) fail('Pick a ' + what + ' from 1 to 5.'); return n; }
+function rateOk(form, device) {
+  const [max, secs] = RATE[form], c = CacheService.getScriptCache(), k = 'rate:' + form + ':' + device;
+  const n = Number(c.get(k) || 0);
+  if (n >= max) return false;
+  c.put(k, String(n + 1), secs);
+  return true;
+}
+function sha256(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8)
+    .map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join('');
+}
 function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 // Run this once from the editor (pick "setup" and press Run) to give the script its Drive and Sheets permissions.
 function setup() {
   const it = DriveApp.getFoldersByName(PHOTO_FOLDER);
   if (!it.hasNext()) DriveApp.createFolder(PHOTO_FOLDER);
-  Logger.log('Ready: ' + book().getName());
+  Logger.log('Ready: ' + book().getName() + '. This week: ' + JSON.stringify(weekWord(book())));
 }
