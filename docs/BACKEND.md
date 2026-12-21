@@ -13,7 +13,7 @@ A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) 
 | Logs | Every log: cache, log type, player, hidden word, text, proof photo link, first to find | Log form |
 | Hides | New hides waiting for review, with links to the spot photo and pause map | Hide form |
 | Points | Every point a player earns or spends: hints, finds, hides, hidden word, first to find | The site |
-| Reports | Report button on cache pages | Cache page |
+| Reports | Report button on cache pages, and ⚑ flags on logs (those rows have `logId`, `logPlayer`, `logPhoto`; one flag per browser per log) | Cache page |
 | Leaderboard | Points earned per player (a formula over Points). The site's own leaderboard (`?tab=leaderboard`) is worked out by the script from Logs and Caches instead | Automatic |
 | Players | Each player name, the browser that claimed it first, and `codeHash`, a scrambled copy of the player's save code. Players move to a new browser themselves (Settings: name + save code). There's no recovery for a lost code: the player picks a new name. Deleting a row frees the name | The script |
 | Staff | Reviewer names and their secret codes. Add a name, then run `makeStaffCodes` in the script editor to give it a code. Reviewers type the code into Settings | You |
@@ -54,7 +54,15 @@ A new hide lands in **Hides**. To publish it, add a row to **Caches** with its d
 
 ## Photos
 
-Photos are shrunk in the browser to about 200 KB (at most 1600 px) and saved by the script in a Drive folder called **Pause & Seek photos**, shared as "anyone with the link can view". The Logs and Hides rows hold the links.
+Photos are shrunk in the browser to about 300 KB (at most 1600 px) and saved by the script in a Drive folder called **Pause & Seek photos**, shared as "anyone with the link can view". The Logs and Hides rows hold the links. Cache pages show each log's proof photo.
+
+**Photo policy:** proof photos are deleted (sent to the Drive trash) a year after the log. The script does this itself once a day, on the first log, report or flag of the day: it clears `proofPhoto` and writes the date in `photoRemoved`. The log, the find and the points stay forever. Spot photos and pause maps (Hides tab) are not touched.
+
+**Hall of fame:** a log with a month (like `2026-12`) in the Logs column `fame` is kept forever and shows on `fame.html`. Reviewers set it with the 🏆 button in a log's ⚑ menu (needs the staff code in Settings), or by typing the month into the column. Clear the cell to take it out.
+
+**Voiding a log:** type `no` in the Logs column `approved`. The log disappears from the cache page and its points stop counting.
+
+**Daily photo check:** a scheduled Claude task reads `?tab=review&since=<ISO time>` (new logs and flags, no browser ids) and `?tab=photo&id=<Drive id>` (one proof photo, only if a log links to it), compares each proof with the cache photo, and tells Maestro only about doubtful ones.
 
 ## Setting up the script (one time)
 

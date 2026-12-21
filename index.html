@@ -12,22 +12,28 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/site.css">
 <title>Pause &amp; Seek · Photohunts</title>
-<meta name="description" content="Pause & Seek: a photo scavenger hunt inside Leonida. Each Photohunt is just a photo. Work out where it was taken, go there, and log your find.">
+<meta name="description" content="Pause & Seek: pixelcaching, a photo scavenger hunt inside Leonida. Each Photohunt is just a photo. Work out where it was taken, go there, and log your find.">
 </head>
 <body>
 <main class="wrap">
  <div class="gal-head">
   <div>
    <h1>Photohunts</h1>
-   <p class="lead">Each one is just a photo. Work out where in Leonida it was taken, go stand there, and take your proof shot. Stuck? Hints cost points, so the fewer you use, the more you keep.</p>
+   <p class="lead">Welcome to pixelcaching. Each Photohunt is just a photo. Work out where in Leonida it was taken, go stand there, and take your proof shot. Stuck? Hints cost points, so the fewer you use, the more you keep.</p>
    <p class="meta">New here? You start with 0 points. Begin with an <b>Easy</b> one to earn your first hint points.</p>
   </div>
   <div class="card wallet"><div class="meta">Your points</div><b id="bal">0</b><a href="points.html">How points work</a></div>
  </div>
- <div class="filters gal-filters" id="gfil">
-  <button class="chip" aria-pressed="true" data-f="all">All</button>
-  <button class="chip" aria-pressed="false" data-f="easy">Easy starters</button><button class="chip" aria-pressed="false" data-f="open">Not found yet</button>
-  <button class="chip" aria-pressed="false" data-f="found">Found</button>
+ <div class="gal-tools">
+  <div class="filters gal-filters" id="gfil">
+   <button class="chip" aria-pressed="true" data-f="all">All</button>
+   <button class="chip" aria-pressed="false" data-f="easy">Easy starters</button><button class="chip" aria-pressed="false" data-f="open">Not found yet</button>
+   <button class="chip" aria-pressed="false" data-f="found">Found</button>
+  </div>
+  <div class="sortbox"><label for="gsort">Sort</label><select id="gsort">
+   <option value="easy">Easy ones first</option><option value="new">Newest</option><option value="az">A to Z</option>
+   <option value="dt">Easiest</option><option value="td">Hardest</option><option value="fav" disabled>Most favorited (coming soon)</option>
+  </select></div>
  </div>
  <div class="gallery" id="gallery"><p class="meta">Loading…</p></div>
  <p class="note" style="margin-top:24px">Other cache types (puzzles, multis) have pins on the <a href="map.html">map</a>.</p>

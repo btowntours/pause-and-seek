@@ -10,8 +10,12 @@
 // GET  ?tab=state&device=D&page=P  everything a page needs, as JSON: public cache list, this browser's
 //                                  points and earned hints, and the hidden word if it's on page P
 // GET  ?tab=caches                 public cache list as CSV (secret columns left out)
+//                                  (on a cache page, also that cache's logs, newest first)
 // GET  ?tab=leaderboard            points earned per player, worked out from Logs and Caches only
-// POST {form: 'log' | 'hide' | 'report' | 'hint' | 'answer' | 'restore', device, ...}
+// GET  ?tab=fame                   the photo hall of fame (proof photos a reviewer picked to keep)
+// GET  ?tab=review&since=ISO       logs and reports since a time, for the daily photo check
+// GET  ?tab=photo&id=DRIVE_ID      one proof photo as base64, only if a log links to it (daily photo check)
+// POST {form: 'log' | 'hide' | 'report' | 'flag' | 'fame' | 'hint' | 'answer' | 'restore', device, ...}
 
 // The Pause & Seek Sheet. Opening it by id lets this run as a bound or a standalone script.
 const SHEET_ID = '1db-470lJ-rZiomts2mjizsqmLCbrutSIXek7geh77ow';
@@ -20,7 +24,7 @@ const PHOTO_FOLDER = 'Pause & Seek photos';
 
 // ---- points (keep in step with js/points.js) ----
 const HINTS = [{key: 'region', label: 'Region', cost: 5}, {key: 'town', label: 'Town', cost: 10},
-               {key: 'square', label: '100 m address', cost: 20}, {key: 'exact', label: 'Exact address', cost: 40}];
+               {key: 'square', label: 'Neighborhood', cost: 20}, {key: 'exact', label: 'Exact', cost: 40}];
 const FIND_BASE = 20, FIND_PER_STAR = 10, FTF_POINTS = 25, HIDE_POINTS = 50, WORD_POINTS = 15;
 const UNLOCK_FINDS = 2;
 // Player names: the first browser to use a name owns it (Players tab). That browser gets a save code
@@ -38,10 +42,14 @@ const ALWAYS_SECRET = ['answerHash'];
 const TYPES = ['Photohunt', 'Traditional', 'Multi', 'Mystery', 'Virtual', 'Letterbox', 'Dress Code'];
 const LOG_TYPES = ['Found it', "Didn't find it", 'Note'];
 const REPORT_REASONS = ['Story spoiler', 'Nudity or hate symbols', "Someone's personal info", "Can't be reached in free roam", 'Spot or hints look wrong', 'Something else'];
-const MAX_PHOTO_BYTES = 450 * 1024; // the site shrinks photos to about 200 KB; this leaves room
+const FLAG_REASONS = ['Wrong photo', 'Spoiler', 'Rude', 'Something else'];
+const MAX_PHOTO_BYTES = 500 * 1024; // the site shrinks photos to about 300 KB; this leaves room
+// Photo policy: proof photos are deleted a year after the log (the log, the find and the points stay
+// forever). Photos a reviewer puts in the hall of fame (Logs column "fame") are kept.
+const PHOTO_DAYS = 365;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 // how many sends one browser gets in a window: [count, seconds]
-const RATE = {log: [10, 600], hide: [5, 600], report: [10, 600], hint: [30, 600], answer: [30, 3600], restore: [10, 3600]};
+const RATE = {log: [10, 600], hide: [5, 600], report: [10, 600], flag: [20, 600], fame: [60, 600], hint: [30, 600], answer: [30, 3600], restore: [10, 3600]};
 
 // ---- hidden word: one row per week in the "Hidden words" tab (word, page, selector, how). ----
 // Row 2 is the week starting Monday 2026-12-21 7:41 AM Indianapolis, row 3 the next week, and so on.
@@ -63,8 +71,13 @@ function doGet(e) {
       if (okDevice(p.device)) out.me = me(ss, p.device, caches);
       const w = weekWord(ss);
       if (w && p.page && samePage(w.page, p.page)) out.word = {word: w.word, selector: w.selector, how: w.how};
+      const onCache = /^cache\.html\?(.*&)?id=([^&]+)/.exec(String(p.page || ''));
+      if (onCache) out.logs = publicLogs(ss, decodeURIComponent(onCache[2]), p.device);
       return json(out);
     }
+    if (p.tab === 'fame') return json({fame: fame(ss)});
+    if (p.tab === 'review') return json(review(ss, p.since));
+    if (p.tab === 'photo') return json(photoFor(ss, String(p.id || '')));
     // default: the public cache list as CSV
     const rows = readCaches(ss).map(publicCache);
     const head = [];
@@ -91,12 +104,14 @@ function doPost(e) {
   if (!lock.tryLock(25000)) return json({ok: false, error: 'The site is busy. Try again in a moment.'});
   try {
     const ss = book();
-    const out = ({log: postLog, hide: postHide, report: postReport, hint: postHint, answer: postAnswer, restore: postRestore})[form](ss, rec);
+    const out = ({log: postLog, hide: postHide, report: postReport, flag: postFlag, fame: postFame, hint: postHint, answer: postAnswer, restore: postRestore})[form](ss, rec);
     // A new name hands back its save code, once. A save code from another browser hands back that
     // player's browser id, so this browser carries on with their points and hints.
     if (out.ok && rec.newSaveCode) out.saveCode = rec.newSaveCode;
     if (out.ok && rec.adoptDevice) out.adoptDevice = rec.adoptDevice;
     if (out.ok && form !== 'answer') out.me = me(ss, rec.device, readCaches(ss));
+    // Once a day, the first send of the day also clears out proof photos older than a year.
+    try { if (form === 'log' || form === 'report' || form === 'flag') dailyCleanup(ss); } catch (e) {}
     return json(out);
   } catch (err) {
     if (err && err.player) return json({ok: false, error: err.message});
@@ -200,6 +215,85 @@ function postReport(ss, rec) {
   append(table(ss, 'Reports').sh, {submittedAt: new Date().toISOString(), cacheId: c.id, reason: pick(rec.reason, REPORT_REASONS, 'reason'),
     note: str(rec.note, 500), player: str(rec.player, 30), device: rec.device});
   return {ok: true};
+}
+
+// ---- logs on cache pages, flags and the hall of fame ----
+// A log's id: stable, made from when it was sent, the cache and the player (the Logs tab has no id column).
+const logId = r => sha256(String(r.submittedAt) + '|' + r.cacheId + '|' + lower(r.player)).slice(0, 12);
+const driveId = url => (/\/d\/([\w-]{20,})/.exec(String(url || '')) || [])[1] || '';
+const voided = r => String(r.approved).toLowerCase() === 'no';
+// What a cache page shows for each log. No browser ids, no hidden words.
+function publicLogs(ss, cacheId, device) {
+  const flags = table(ss, 'Reports').rows.filter(r => r.logId);
+  return table(ss, 'Logs').rows.filter(r => r.cacheId === cacheId && !voided(r))
+    .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)))
+    .map(r => { const id = logId(r); return {id, t: r.submittedAt, type: r.logType, player: r.player, text: r.text,
+      photo: driveId(r.proofPhoto), ftf: String(r.firstToFind).toUpperCase() === 'TRUE', fame: r.fame || '',
+      flagged: !!device && flags.some(f => f.logId === id && f.device === device)}; });
+}
+// Flag a log that breaks the house rules. One flag per browser (and per player name) per log.
+function postFlag(ss, rec) {
+  const id = str(rec.logId, 20), log = table(ss, 'Logs').rows.find(r => logId(r) === id);
+  if (!log) fail('That log isn\'t there any more.');
+  const reason = pick(rec.reason, FLAG_REASONS, 'reason'), player = str(rec.player, 30);
+  const t = table(ss, 'Reports');
+  if (t.rows.some(r => r.logId === id && (r.device === rec.device || (player && lower(r.player) === lower(player))))) return {ok: true, already: true};
+  append(t.sh, {submittedAt: new Date().toISOString(), cacheId: log.cacheId, reason, note: str(rec.note, 500), player, device: rec.device,
+    logId: id, logPlayer: log.player, logPhoto: log.proofPhoto});
+  return {ok: true};
+}
+// Staff only: put a log's proof photo in the hall of fame (kept forever), or take it out.
+function postFame(ss, rec) {
+  if (!isStaff(ss, rec)) fail('Only reviewers can do that. Enter your staff code in Settings.');
+  const id = str(rec.logId, 20), t = table(ss, 'Logs'), log = t.rows.find(r => logId(r) === id);
+  if (!log) fail('That log isn\'t there any more.');
+  if (!driveId(log.proofPhoto)) fail('That log has no photo to keep.');
+  const v = rec.on ? Utilities.formatDate(new Date(), 'America/Indiana/Indianapolis', 'yyyy-MM') : '';
+  setCell(t.sh, log._row, 'fame', v);
+  return {ok: true, fame: v};
+}
+function isStaff(ss, rec) {
+  const st = table(ss, ensureTab(ss, 'Staff', ['player', 'code'])).rows;
+  return !!rec.staffCode && st.some(r => r.code && String(r.code) === String(rec.staffCode));
+}
+function fame(ss) {
+  const byId = {}; readCaches(ss).forEach(c => byId[c.id] = c);
+  return table(ss, 'Logs').rows.filter(r => r.fame && driveId(r.proofPhoto) && !voided(r))
+    .sort((a, b) => String(b.fame).localeCompare(String(a.fame)) || String(b.submittedAt).localeCompare(String(a.submittedAt)))
+    .map(r => ({id: logId(r), month: r.fame, player: r.player, cacheId: r.cacheId, cacheName: byId[r.cacheId] ? byId[r.cacheId].name : '',
+      photo: driveId(r.proofPhoto), text: r.text}));
+}
+// For the daily photo check: new logs (with the hider's photo to compare) and new reports.
+function review(ss, since) {
+  const t = since && !isNaN(Date.parse(since)) ? new Date(since).toISOString() : new Date(Date.now() - 2 * 864e5).toISOString();
+  const byId = {}; table(ss, 'Caches').rows.forEach(c => byId[c.id] = c);
+  const logs = table(ss, 'Logs').rows.filter(r => String(r.submittedAt) > t).map(r => ({id: logId(r), t: r.submittedAt, cacheId: r.cacheId,
+    cacheName: (byId[r.cacheId] || {}).name || '', cachePhoto: (byId[r.cacheId] || {}).photo || '', logCondition: (byId[r.cacheId] || {}).logCondition || '',
+    type: r.logType, player: r.player, text: r.text, photo: driveId(r.proofPhoto), approved: r.approved || ''}));
+  const reports = table(ss, 'Reports').rows.filter(r => String(r.submittedAt) > t).map(r => ({t: r.submittedAt, cacheId: r.cacheId,
+    logId: r.logId || '', logPlayer: r.logPlayer || '', reason: r.reason, note: r.note}));
+  return {since: t, logs, reports};
+}
+// One proof photo, only if a log links to it.
+function photoFor(ss, id) {
+  if (!/^[\w-]{20,}$/.test(id) || !table(ss, 'Logs').rows.some(r => driveId(r.proofPhoto) === id)) return {ok: false, error: 'No such photo.'};
+  const b = DriveApp.getFileById(id).getBlob();
+  return {ok: true, type: b.getContentType(), data: Utilities.base64Encode(b.getBytes())};
+}
+// Proof photos older than a year go to the Drive trash (hall-of-fame photos stay). The log keeps a note.
+function dailyCleanup(ss) {
+  const props = PropertiesService.getScriptProperties(), today = new Date().toISOString().slice(0, 10);
+  if (props.getProperty('cleanupDay') === today) return;
+  props.setProperty('cleanupDay', today);
+  const cut = new Date(Date.now() - PHOTO_DAYS * 864e5).toISOString(), t = table(ss, 'Logs');
+  let n = 0;
+  for (const r of t.rows) {
+    if (n >= 50 || r.fame || !driveId(r.proofPhoto) || !(String(r.submittedAt) < cut)) continue;
+    try { DriveApp.getFileById(driveId(r.proofPhoto)).setTrashed(true); } catch (e) {}
+    setCell(t.sh, r._row, 'proofPhoto', '');
+    setCell(t.sh, r._row, 'photoRemoved', today);
+    n++;
+  }
 }
 
 // Buy the next Photohunt hint. The price and the balance are both worked out here, from the Points tab.

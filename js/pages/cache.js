@@ -2,7 +2,7 @@
   const G = PS_GEO, {$, esc, typeOf} = PS, P = PS_POINTS;
   const id = new URLSearchParams(location.search).get('id');
   let c, all;
-  try { all = await PS_DATA.getCaches(); c = all.find(k => k.id === id); }
+  try { all = await PS_DATA.getCaches(); c = all.find(k => k.id === id) || await PS_DATA.getCache(id); }
   catch (e) { $('page').innerHTML = `<p class="no">${esc(e.message)}</p>`; return; }
   if (!c) { $('page').innerHTML = `<h1>Cache not found</h1><p>No cache has the code ${esc(id || '(none)')}. <a href="index.html">Back to Photohunts</a></p>`; return; }
   document.title = `${c.name} (${c.id}) · Pause & Seek`;
@@ -33,6 +33,7 @@
     <div class="dt">
      <div>Difficulty<b>${c.difficulty}</b>${PS.dots(c.difficulty)}</div>
      <div>Terrain<b>${c.terrain}</b>${PS.dots(c.terrain)}</div>
+     <div><a class="dtq" href="help.html#dt" title="What do difficulty and terrain mean?" aria-label="What do difficulty and terrain mean?">?</a></div>
      <div>Worth<b>${P.findValue(c)} pts</b></div>
     </div>
     <div id="where"></div>
@@ -45,7 +46,7 @@
     <div class="cond">
      <h3>To log this cache</h3>
      <ol class="walk">
-      <li>Proof photo: <b>${esc(c.logCondition || 'your character at the spot, holding their phone')}</b></li>
+      <li>Proof photo: <b>${esc(c.logCondition || 'your character at the spot, holding their phone')}</b> <a class="note" href="help.html#controls">How?</a></li>
       <li>No story spoilers in your photo or your words.</li>
      </ol>
      <p style="margin:10px 0 0"><a class="btn" href="log.html?id=${encodeURIComponent(c.id)}">${P.hasFound(c.id) ? '★ You found this' : 'Log a find'}</a></p>
@@ -56,19 +57,35 @@
       <div class="field" style="margin-top:8px"><label for="repnote">Anything else? (optional)</label><input type="text" id="repnote" autocomplete="off"></div>
       <button class="btn" id="repsend">Send to a reviewer</button><p class="res" id="repout" aria-live="polite"></p></div></div>
     <h2 style="margin:24px 0 12px">Logs</h2>
-    <p class="meta">No logs yet. Finds will show here once logging opens. Be the first to find!</p>
+    <div id="logs" class="logs"><p class="meta">Loading logs…</p></div>
    </div>
   </div>`;
 
   let mini = null;
-  function miniMap(level) { // level: 'square' or 'exact'
-    $('minibox').hidden = false;
+  // The small map starts fully zoomed out, and each hint zooms it in: region, town, neighborhood, exact.
+  const placeAt = async (name, kinds) => {
+    if (!name) return null;
+    const n = name.toLowerCase(), all = await PS_DATA.getPlaces().catch(() => []);
+    return all.find(l => l.name.toLowerCase() === n && (!kinds || kinds.includes(l.kind))) || all.find(l => l.name.toLowerCase() === n) || null;
+  };
+  async function miniMap(shown) {
     mini = PS.makeMap('mini');
-    const sq = G.parseAddress(square), ax = sq.x - 50, ay = sq.y + 50;
-    L.rectangle([G.toLL(ax, ay), G.toLL(ax + 100, ay - 100)], {color: t.c, weight: 2, fillOpacity: .12, interactive: false}).addTo(mini);
-    const p = level === 'exact' ? {x: rv.x, y: rv.y} : sq;
-    L.marker(G.toLL(p.x, p.y), {icon: PS.pinIcon(c), interactive: false}).addTo(mini);
-    mini.setView(G.toLL(p.x, p.y), level === 'exact' ? 6.5 : 5);
+    const sq = square ? G.parseAddress(square) : null;
+    if (shown >= 3 && sq) {
+      const ax = sq.x - 50, ay = sq.y + 50;
+      L.rectangle([G.toLL(ax, ay), G.toLL(ax + 100, ay - 100)], {color: t.c, weight: 2, fillOpacity: .12, interactive: false}).addTo(mini);
+      const p = shown >= 4 && rv.x != null ? {x: rv.x, y: rv.y} : sq;
+      L.marker(G.toLL(p.x, p.y), {icon: PS.pinIcon(c), interactive: false}).addTo(mini);
+      mini.setView(G.toLL(p.x, p.y), shown >= 4 ? 6.5 : 5);
+      return;
+    }
+    mini.fitBounds(L.latLngBounds(G.toLL(-16384, -16384), G.toLL(16384, 16384)));
+    const m = mini;
+    const pl = shown >= 2 ? await placeAt(rv.town, ['municipality', 'locality', 'district', 'neighborhood', 'area']) || await placeAt(rv.region, ['county', 'major natural'])
+      : shown >= 1 ? await placeAt(rv.region, ['county', 'major natural']) : null;
+    if (!pl || m !== mini) return;
+    m.setView(G.toLL(pl.x, pl.y), shown >= 2 && pl.name.toLowerCase() === String(rv.town).toLowerCase() ? 3 : 1);
+    L.marker(G.toLL(pl.x, pl.y), {interactive: false, icon: L.divIcon({className: '', iconSize: null, html: `<div class="plabel big">${esc(pl.name)}</div>`})}).addTo(m);
   }
 
   // ---- Photohunt: the hint ladder ----
@@ -88,7 +105,7 @@
        : '<p class="meta">That\'s every hint for this one.</p>'}
      <p class="res no" id="buymsg" aria-live="polite"></p></div>`;
     $('buy')?.addEventListener('click', async e => {
-      e.currentTarget.disabled = true; $('buymsg').className = 'res meta'; $('buymsg').textContent = 'Opening hint…';
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Working…'; $('buymsg').className = 'res meta'; $('buymsg').textContent = 'Opening your hint. This takes a second or two.';
       const r = await P.buyHint(c, maxHints);
       if (!r.ok) { $('buymsg').className = 'res no'; $('buymsg').textContent = r.why; if ($('buy')) $('buy').disabled = false; return; }
       drawLadder();
@@ -99,9 +116,9 @@
     $('left').innerHTML = `<h2>The hide</h2>
       ${desc ? `<p style="font-size:17px">${esc(rv.clue)}</p>${rv.hint && shown >= 4 ? `<p><b>Hider's hint:</b> ${esc(rv.hint)}</p>` : ''}${shown >= 3 && rv.note ? `<p class="note">${esc(rv.note)}</p>` : ''}`
         : `<p class="meta">Just the photo for now. The hider's description opens with the Town hint.</p>`}
-      <div id="minibox" hidden><h3 style="margin-top:22px">On the map</h3><div class="mini" id="mini" aria-label="Map"></div>
-      <p class="note"><a href="map.html?go=${encodeURIComponent(shown >= 4 && exact ? exact : square)}">Open on the big map</a></p></div>`;
-    if (shown >= 3 && maxHints >= 3 && square) miniMap(shown >= 4 && exact ? 'exact' : 'square');
+      <div id="minibox"><h3 style="margin-top:22px">On the map</h3><div class="mini" id="mini" aria-label="Map"></div>
+      <p class="note">${shown >= 3 && square ? `<a href="map.html?go=${encodeURIComponent(shown >= 4 && exact ? exact : square)}">Open on the big map</a>` : shown ? 'Each hint you open zooms this map in closer.' : 'All of Leonida, for now. Each hint you buy zooms this map in.'}</p></div>`;
+    miniMap(Math.min(shown, maxHints));
   }
 
   // ---- other cache types (Mystery, Multi, ...) ----
@@ -155,6 +172,42 @@
     $('repout').className = 'res ok';
     $('repout').textContent = res.preview ? 'Thanks. (Beta preview: reports are not sent yet. With the Sheet they go to the review queue.)' : 'Thanks. A reviewer will take a look.';
     $('repsend').disabled = true;
+  });
+
+  // ---- logs: newest first, each with a small flag for posts that break the house rules ----
+  const FLAGS = ['Wrong photo', 'Spoiler', 'Rude', 'Something else'];
+  const staff = !!PS_DATA.staffCode();
+  const when = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}); };
+  const icon = {'Found it': '★', "Didn't find it": '☹', 'Note': '✎'};
+  let logs = [];
+  function drawLogs() {
+    $('logs').innerHTML = !logs.length ? '<p class="meta">No logs yet. Be the first to find!</p>' : logs.map(l => `<article class="log card" data-id="${esc(l.id)}">
+      <div class="loghead"><span class="ltype${l.type === 'Found it' ? ' ok' : ''}" aria-hidden="true">${icon[l.type] || '•'}</span>
+       <span><b>${esc(l.player)}</b> <span class="meta">${esc(l.type)} · ${esc(when(l.t))}</span>${l.ftf ? ' <span class="pill">🥇 First to find</span>' : ''}${l.fame ? ' <span class="pill">🏆 Hall of fame</span>' : ''}</span>
+       <span class="logmore"><button type="button" class="flagbtn${l.flagged ? ' on' : ''}" aria-expanded="false" title="${l.flagged ? 'You flagged this log' : 'Flag this log'}" aria-label="${l.flagged ? 'You flagged this log' : 'Flag this log'}">⚑</button>
+        <span class="flagmenu" hidden>${l.flagged ? '<span class="meta">Thanks, you flagged this one. A reviewer will look.</span>' : `<span class="meta">What's wrong with this log?</span>${FLAGS.map(f => `<button type="button" data-r="${esc(f)}">${esc(f)}</button>`).join('')}`}
+        ${staff && l.photo ? `<button type="button" class="famebtn" data-on="${l.fame ? '' : '1'}">${l.fame ? 'Take out of hall of fame' : '🏆 Add photo to hall of fame'}</button>` : ''}<span class="res" aria-live="polite"></span></span></span></div>
+      ${l.text ? `<p>${esc(l.text)}</p>` : ''}
+      ${l.photo ? `<img class="logphoto" src="${esc(PS_DATA.photoUrl(l.photo, 600))}" data-big="${esc(PS_DATA.photoUrl(l.photo, 1600))}" alt="Proof photo from ${esc(l.player)}" loading="lazy">` : ''}
+    </article>`).join('');
+  }
+  PS_DATA.getLogs().then(l => { if (l === null) { $('logs').innerHTML = '<p class="meta">Logs can\'t be loaded right now. Try again in a moment.</p>'; return; } logs = l; drawLogs(); });
+  $('logs').addEventListener('click', async e => {
+    const art = e.target.closest('.log'); if (!art) return;
+    const menu = art.querySelector('.flagmenu'), out = art.querySelector('.flagmenu .res');
+    if (e.target.closest('.flagbtn')) { menu.hidden = !menu.hidden; e.target.closest('.flagbtn').setAttribute('aria-expanded', String(!menu.hidden)); return; }
+    const img = e.target.closest('.logphoto');
+    if (img) { lb.querySelector('img').src = img.dataset.big; lb.classList.add('on'); return; }
+    const r = e.target.closest('[data-r]'), fm = e.target.closest('.famebtn');
+    if (!r && !fm) return;
+    const b = r || fm; b.disabled = true; out.className = 'res meta'; out.textContent = 'Working…';
+    const res = r ? await PS_DATA.flagLog(art.dataset.id, r.dataset.r) : await PS_DATA.fameLog(art.dataset.id, !!fm.dataset.on);
+    if (!res.ok) { b.disabled = false; out.className = 'res no'; out.textContent = res.data?.error || 'That didn\'t go through. Try again in a moment.'; return; }
+    const l = logs.find(x => x.id === art.dataset.id);
+    if (r) l.flagged = true; else l.fame = res.data.fame;
+    drawLogs();
+    const again = $('logs').querySelector(`.log[data-id="${CSS.escape(l.id)}"]`);
+    if (r && again) { again.querySelector('.flagmenu').hidden = false; }
   });
 
   const lb = $('lightbox');

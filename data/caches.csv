@@ -1,6 +1,6 @@
 id,name,type,status,difficulty,terrain,x,y,radius,region,town,area,photo,clue,hint,logCondition,tags,note,hider,published
 PS-01,Under the Banyan,Photohunt,published,1.5,1.5,,,,,,,assets/img/c1.jpg,,,"Your character at the spot, holding their phone, with the clue photo's view behind them.",Approximate spot,,Maestro,2026-12-20
-PS-02,The Hollow Stump,Photohunt,needs-location,3,2.5,,,,,,,assets/img/c2.jpg,,,Stand beside the stump with your phone out.,,,Maestro,2026-12-20
+PS-02,The Hollow Stump,Photohunt,archived,3,2.5,,,,,,,assets/img/c2.jpg,,,Stand beside the stump with your phone out.,,,Maestro,2026-12-20
 PS-03,Lone Tree Island,Photohunt,published,2.5,4,,,,,,,assets/img/c3.jpg,,,"Your character at the spot, holding their phone, with the clue photo's view behind them.",,,Maestro,2026-12-20
 PS-04,Old Fashioned Shelter,Photohunt,published,1.5,1.5,,,,,,,assets/img/c4.jpg,,,"Inside the shelter with your phone out, cranes or bridge in the background.",,,Maestro,2026-12-20
 PS-05,Lamp Skirt,Photohunt,published,1,1,,,,,,,assets/img/c5.jpg,,,"Your character at the spot, holding their phone, with the clue photo's view behind them.",,,Maestro,2026-12-20

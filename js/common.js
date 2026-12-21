@@ -6,7 +6,7 @@
   const rot13 = s => s.replace(/[a-z]/gi, c => { const b = c <= 'Z' ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - b + 13) % 26 + b); });
 
   const TYPES = {
-    Photohunt: {c: '#e0603a', k: '📷', d: 'Just the photo. Work out where it was taken. Hints cost points: region, town, 100 m address, exact address.'},
+    Photohunt: {c: '#e0603a', k: '📷', d: 'Just the photo. Work out where it was taken. Hints cost points: region, town, neighborhood, exact.'},
     Traditional: {c: '#2e9e5b', k: 'T', d: 'One spot, one photo clue. Go there and match the photo.'},
     Multi: {c: '#f08a24', k: 'M', d: 'Several stages. Each spot gives you the clue to the next.'},
     Mystery: {c: '#2f6fd6', k: '?', d: 'Solve a puzzle from signs, stores or radio to get the real spot.'},
@@ -31,7 +31,7 @@
     if (!document.body.classList.contains('full')) {
       const f = document.createElement('footer');
       f.className = 'foot';
-      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="help.html#rules">18+</a>. <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a> · <a href="settings.html">Settings</a>`;
+      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="help.html#rules">18+</a>. <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="fame.html">Hall of fame</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a> · <a href="settings.html">Settings</a>`;
       document.body.append(f);
     }
   }

@@ -8,8 +8,8 @@
     hints: [
       {key: 'region', label: 'Region', cost: 5},
       {key: 'town', label: 'Town', cost: 10},
-      {key: 'square', label: PS_GEO.len(100) + ' address', cost: 20},
-      {key: 'exact', label: 'Exact address', cost: 40}
+      {key: 'square', label: 'Neighborhood', cost: 20}, // the 100 m (330 ft) square: two address words
+      {key: 'exact', label: 'Exact', cost: 40}          // the full address, to 10 m (33 ft)
     ],
     // A find earns a base amount plus 10 per difficulty and terrain star.
     findBase: 20, findPerStar: 10,
