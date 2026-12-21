@@ -22,7 +22,9 @@ const PHOTO_FOLDER = 'Pause & Seek photos';
 const HINTS = [{key: 'region', label: 'Region', cost: 5}, {key: 'town', label: 'Town', cost: 10},
                {key: 'square', label: '100 m address', cost: 20}, {key: 'exact', label: 'Exact address', cost: 40}];
 const FIND_BASE = 20, FIND_PER_STAR = 10, FTF_POINTS = 25, HIDE_POINTS = 50, WORD_POINTS = 15;
-const UNLOCK_FINDS = 2, STAFF = ['maestro'];
+const UNLOCK_FINDS = 2;
+// Player names: the first browser to use a name owns it (Players tab). Staff names and their secret
+// codes live in the Staff tab; a staff member types their code into Settings, and it works from any browser.
 
 // ---- what the public never gets ----
 // Photohunt rows: the spot and everything the hint ladder unlocks. Every row: the Mystery answer hash.
@@ -104,6 +106,7 @@ function postLog(ss, rec) {
   if (!c) fail('That cache isn\'t open for logs.');
   const logType = pick(rec.logType, LOG_TYPES, 'log type');
   const player = name(rec.player);
+  claim(ss, player, rec.device, rec.staffCode);
   const text = str(rec.text, 2000), word = str(rec.hiddenWord, 30).toUpperCase().replace(/[^A-Z]/g, '');
   const logs = table(ss, 'Logs').rows;
   const out = {ok: true, earned: {}};
@@ -142,6 +145,7 @@ function postLog(ss, rec) {
 function postHide(ss, rec) {
   const caches = readCaches(ss);
   const hider = name(rec.hider);
+  const staff = claim(ss, hider, rec.device, rec.staffCode);
   const cacheName = str(rec.name, 60); if (!cacheName) fail('Give the cache a name.');
   const type = pick(rec.type, TYPES, 'cache type');
   const difficulty = stars(rec.difficulty, 'difficulty'), terrain = stars(rec.terrain, 'terrain');
@@ -153,7 +157,7 @@ function postHide(ss, rec) {
   if (!(rec.checks && rec.checks.freeRoam && rec.checks.noSpoilers)) fail('Tick the spoiler and free-roam boxes.');
   // Find two of a type before hiding one (types with fewer than two listed caches stay open).
   const listed = caches.filter(c => c.type === type && c.status === 'published').length;
-  if (listed >= UNLOCK_FINDS && !STAFF.includes(lower(hider))) {
+  if (listed >= UNLOCK_FINDS && !staff) {
     const ids = table(ss, 'Points').rows.filter(r => r.kind === 'find' && r.device === rec.device).map(r => r.ref);
     const n = caches.filter(c => c.type === type && ids.includes(c.id)).length;
     if (n < UNLOCK_FINDS) fail('Find ' + (UNLOCK_FINDS - n) + ' more ' + type + ' caches before you hide one.');
@@ -247,6 +251,26 @@ function publicCache(c) {
   const o = Object.assign({}, c);
   (c.type === 'Photohunt' ? HUNT_SECRET : ALWAYS_SECRET).forEach(k => delete o[k]);
   return o;
+}
+
+// ---- player names ----
+// Returns true for a staff member with the right code. Throws if the name belongs to someone else.
+function claim(ss, player, device, code) {
+  const key = lower(player);
+  const st = table(ss, ensureTab(ss, 'Staff', ['player', 'code'])).rows.find(r => lower(r.player) === key);
+  if (st) {
+    if (st.code && String(code || '') === String(st.code)) return true;
+    fail('That player name is taken. Pick another one.');
+  }
+  const t = table(ss, ensureTab(ss, 'Players', ['player', 'device', 'claimedAt']));
+  const row = t.rows.find(r => lower(r.player) === key);
+  if (row && row.device !== device) fail('That player name is taken. Pick another one.');
+  if (!row) append(t.sh, {player, device, claimedAt: new Date().toISOString()});
+  return false;
+}
+function ensureTab(ss, tabName, head) {
+  if (!ss.getSheetByName(tabName)) ss.insertSheet(tabName).appendRow(head);
+  return tabName;
 }
 
 // ---- leaderboard: from the Sheet only, never from what a browser says ----
@@ -399,5 +423,16 @@ function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function setup() {
   const it = DriveApp.getFoldersByName(PHOTO_FOLDER);
   if (!it.hasNext()) DriveApp.createFolder(PHOTO_FOLDER);
+  makeStaffCodes();
   Logger.log('Ready: ' + book().getName() + '. This week: ' + JSON.stringify(weekWord(book())));
+}
+
+// Gives every name in the Staff tab a secret code if it has none yet (Maestro is added if the tab is empty).
+// Run it from the editor after adding a reviewer. The codes stay in the Sheet; never put them in the repository.
+function makeStaffCodes() {
+  const ss = book(), t = table(ss, ensureTab(ss, 'Staff', ['player', 'code']));
+  if (!t.rows.length) append(t.sh, {player: 'Maestro', code: ''});
+  const rows = t.sh.getDataRange().getValues(), c = rows[0].indexOf('code');
+  for (let i = 1; i < rows.length; i++) if (rows[i][0] && !rows[i][c]) t.sh.getRange(i + 1, c + 1).setValue("'" + Utilities.getUuid().replace(/-/g, '').slice(0, 10));
+  Logger.log('Staff codes are in the Staff tab.');
 }
