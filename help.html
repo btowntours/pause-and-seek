@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f3a42">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
@@ -70,6 +73,24 @@
    <li><b>PS5:</b> captures sync to the PlayStation App on your phone. If they quietly stop arriving even though the console is online, the app link has logged out. On the console, open the app-link option and scan its QR code with the PlayStation App. Shots taken while it was unlinked never sync, so retake them.</li>
    <li>Take a <b>pause-map screenshot</b> with every hide, zoomed in so roads or coastline show around your marker. That's how reviewers place your circle.</li>
   </ul>
+
+  <h2 id="share">Share a screenshot straight to Log a find</h2>
+  <p>Skip saving and uploading: send the shot from the PlayStation App's Share button right into the site. Look at the cache page first; Log a find picks the last cache you looked at, so it's usually one tap to post.</p>
+  <h3>Android (Chrome)</h3>
+  <ol>
+   <li>Install the site as an app: open this page in Chrome, tap <b>⋮</b> &gt; <b>Install app</b> (or <b>Add to Home screen</b>). <button type="button" class="btn ghost" id="installbtn" hidden>Install Pause &amp; Seek</button></li>
+   <li>In the PlayStation App (or Photos), open the screenshot and tap <b>Share</b> &gt; <b>Pause &amp; Seek</b>.</li>
+   <li>Log a find opens with the photo attached. Check the cache, tap <b>Post log</b>.</li>
+  </ol>
+  <h3>iPhone (a 1-minute Shortcut)</h3>
+  <p>iPhones don't let websites appear in the Share menu, so a small Shortcut does the hop. Make it once:</p>
+  <ol>
+   <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name it <b>Log in Pause &amp; Seek</b>.</li>
+   <li>Tap the name at the top &gt; <b>Details</b>, turn on <b>Show in Share Sheet</b>, then set what it receives to <b>Images</b> only.</li>
+   <li>Add the action <b>Copy to Clipboard</b> (it copies the <i>Shortcut Input</i>).</li>
+   <li>Add the action <b>Open URLs</b> with <code style="word-break:break-all">https://pauseandseek.sheetcakeapps.com/log.html?paste=1</code></li>
+  </ol>
+  <p>Then: screenshot &gt; <b>Share</b> &gt; <b>Log in Pause &amp; Seek</b>. Safari opens Log a find; tap <b>📋 Paste photo</b> (and <b>Paste</b> if your iPhone asks), then <b>Post log</b>.</p>
 
   <h2 id="accuracy">When the spot isn't where the pin says</h2>
   <p>Pins and data points can be off by tens of metres (roughly 30 to 100 ft). Search the whole circle and the surroundings, same as any treasure hunt. If a cache really seems wrong, post a Note log.</p>
