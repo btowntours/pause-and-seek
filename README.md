@@ -2,7 +2,7 @@
 
 **Caching Leonida Style.** A photo scavenger hunt inside the GTA VI map. Players hide caches by photographing a spot in the game; finders track it down and log it with a proof photo.
 
-This is the private-beta site: plain HTML, CSS and JavaScript, served by GitHub Pages. No build step.
+This is the private-beta site: plain HTML, CSS and JavaScript, served by GitHub Pages at https://pauseandseek.sheetcakeapps.com (the `CNAME` file sets the address). No build step.
 
 ## Pages
 
@@ -11,12 +11,13 @@ This is the private-beta site: plain HTML, CSS and JavaScript, served by GitHub 
 | `index.html` | Photohunt gallery (home page) with the player's points |
 | `map.html` | The map: place names, address grid toggle, pins for puzzle caches, unlocked Photohunt squares |
 | `cache.html?id=PS-04` | One cache: Photohunt hint ladder (or puzzle checker), log rules, Report button |
-| `points.html` | Points balance, rules and history (beta: kept in the browser) |
+| `points.html` | Points balance, rules and history (kept in the Google Sheet) |
 | `settings.html` | Units switch, site version and the change log (update it with every merge) |
-| `hide.html` | Hide a cache in four steps. Beta: shows what it would send |
-| `log.html` | Log a find. Beta: shows what it would send |
+| `hide.html` | Hide a cache in four steps; goes to the Sheet's Hides tab |
+| `log.html` | Log a find; goes to the Sheet's Logs tab |
 | `help.html` | Player help: how it works, cache types, addresses, logging, PS5 photo tips, house rules |
-| `review.html` | Reviewer checklist and nearby-caches check |
+| `review.html` | Reviewer checklist |
+| `about.html`, `privacy.html` | About the site and what it keeps, signed Sheetcake Apps |
 | `credits.html` | Map, data and software credits |
 
 ## Editing caches

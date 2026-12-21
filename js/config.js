@@ -30,7 +30,7 @@ window.PS_CONFIG = {
   staff: ['Maestro'],
 
   // Site version, shown small in the top banner. Bump it with every merge to main, and add a line to the change log in settings.html.
-  // While in beta, keep beta: true so it shows as "v0.9 B".
-  version: '0.9',
+  // While in beta, keep beta: true so it shows as "v0.10 B".
+  version: '0.10',
   beta: true
 };
