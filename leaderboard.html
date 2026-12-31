@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f3a42">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Leaderboards</title>
+</head>
+<body>
+<main class="wrap">
+ <h1>Leaderboards</h1>
+ <p class="lead">Six boards, so there's always one within reach. The week starts from zero every Monday, new players get a board of their own, and Hot 10 is about ten good finds, not years of them.</p>
+ <div id="best" aria-live="polite"></div>
+ <div class="boards" id="boards" role="group" aria-label="Pick a board"></div>
+ <div class="boardrow">
+  <div class="card"><div class="boardhead"><div><h2 id="btitle"></h2><p class="meta" id="babout"></p></div>
+   <div class="seg" id="game" role="group" aria-label="Which game"><button type="button" data-g="any">All games</button><button type="button" data-g="hunt">Photohunts</button><button type="button" data-g="collect">Completionist</button></div></div>
+   <div id="rows"><p class="meta">Loading…</p></div>
+  </div>
+  <div>
+   <div class="card" id="lastbox" hidden><h3 id="ltitle"></h3><div id="lrows"></div></div>
+   <div class="card" id="how"><h3>What counts</h3>
+    <p style="margin:8px 0 0">Points you <b>earn</b>: finds, first to find, hides and the hidden word. Points you spend on hints don't count against you, so buy all the help you want.</p>
+    <p class="note" style="margin-bottom:0">Ties share a place. <a href="points.html">How points work</a></p></div>
+  </div>
+ </div>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/points.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pages/leaderboard.js"></script>
+</body>
+</html>

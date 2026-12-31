@@ -18,7 +18,7 @@
 
   // ---- header and footer ----
   // [page, full label, short label for phones]
-  const NAV = [['index.html', 'Games', 'Games'], ['map.html', 'Map', 'Map'], ['hide.html', 'Hide a cache', 'Hide'], ['log.html', 'Log a find', 'Log'], ['help.html', 'Help', 'Help']];
+  const NAV = [['index.html', 'Games', 'Games'], ['map.html', 'Map', 'Map'], ['hide.html', 'Hide a cache', 'Hide'], ['log.html', 'Log a find', 'Log'], ['leaderboard.html', 'Leaders', 'Ranks'], ['help.html', 'Help', 'Help']];
   const GAMES = [['hunt', 'index.html', 'Photohunts', 'Just a photo. Hidden by players and by us.'],
     ['collect', 'completionist.html', 'Completionist', 'The game\'s own collectibles. Words only.'],
     ['puzzle', '', 'Puzzle Hunts', 'Coming soon.']];
@@ -42,7 +42,7 @@
     if (!document.body.classList.contains('full')) {
       const f = document.createElement('footer');
       f.className = 'foot';
-      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="help.html#rules">18+</a>. <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="fame.html">Hall of fame</a> · <a href="points.html">Points</a> · <a href="review.html">Reviewers</a> · <a href="settings.html">Settings</a>`;
+      f.innerHTML = `${CREDIT} Fan project, not affiliated with Rockstar Games. <a href="help.html#rules">18+</a>. <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="credits.html">Credits</a> · <a href="help.html">Help</a> · <a href="fame.html">Hall of fame</a> · <a href="points.html">Points</a> · <a href="leaderboard.html">Leaderboards</a> · <a href="review.html">Reviewers</a> · <a href="settings.html">Settings</a>`;
       document.body.append(f);
     }
   }
