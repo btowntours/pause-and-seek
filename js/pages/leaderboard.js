@@ -31,18 +31,18 @@
         : `<span class="place none">${x.top.length ? `${fmt(x.top[0].points)} pts leads` : 'Wide open'}</span>`}</button>`;
     }).join('');
     const top = best();
-    $('best').innerHTML = top ? `<p class="rated">Your best spot right now: <b>#${fmt(top.rank)} on ${BOARDS[top.k][0]}</b>.</p>` : '<p class="rated">You\'re not on a board yet. One find puts you on several. <a href="index.html?f=easy">Start with an easy one</a></p>';
+    $('best').innerHTML = d.sitsOut ? '<p class="rated">Reviewers sit the boards out, because they know the spots. Playing under another name counts.</p>' : top ? `<p class="rated">Your best spot right now: <b>#${fmt(top.rank)} on ${BOARDS[top.k][0]}</b>.</p>` : '<p class="rated">You\'re not on a board yet. One find puts you on several. <a href="index.html?f=easy">Start with an easy one</a></p>';
     $('btitle').textContent = name;
     $('babout').textContent = BOARDS[pick][1];
     const y = b.you, isMe = r => y && r.player === y.player, below = y && !b.top.some(isMe);
     $('rows').innerHTML = b.top.length ? `<table class="lb"><tbody>${b.top.map(r => line(r, isMe(r))).join('')}${below ? `<tr class="gap"><td colspan="3">⋯</td></tr>${line(y, true)}` : ''}</tbody></table>
       ${y && y.behind ? `<p class="note">You're ${fmt(y.behind)} point${y.behind === 1 ? '' : 's'} behind the next player up.</p>` : ''}`
-      : '<p>Nobody\'s here yet. <b>One find puts you at #1.</b></p>';
+      : `<div class="empty"><b>#1 is up for grabs</b><p>Nobody's on this board yet. One find puts your name at the top.</p><a class="btn" href="${game === 'collect' ? 'completionist.html' : 'index.html?f=easy'}">${game === 'collect' ? 'Pick a car to find' : 'Start with an easy one'}</a></div>`;
     const last = (d.last[game] || {})[pick];
-    $('lastbox').hidden = !last;
+    $('lastbox').hidden = !(last && last.length);
     if (last) {
       $('ltitle').textContent = BOARDS[pick][2] + '\'s top 3';
-      $('lrows').innerHTML = last.length ? `<table class="lb"><tbody>${last.map(r => line(r, isMe(r))).join('')}</tbody></table>` : '<p class="meta" style="margin-bottom:0">Nobody scored then.</p>';
+      $('lrows').innerHTML = last.length ? `<table class="lb"><tbody>${last.map(r => line(r, isMe(r))).join('')}</tbody></table>` : '';
     }
   }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({game, pick})); } catch (e) {} };

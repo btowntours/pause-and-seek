@@ -564,6 +564,8 @@ function ensureTab(ss, tabName, head) {
 //   all                 everything since launch
 //   hot                 each player's best HOT_FINDS photo finds of the last HOT_DAYS days, finds only
 //   fresh               players in their first FRESH_DAYS days
+// Everyone in the Staff tab sits the boards out: they know the spots. They keep their points to spend, and a
+// first to find they already took stays taken.
 // Each board comes three ways: every game, Photohunts and the other caches ('hunt'), and Completionist ('collect').
 const BOARD_START = ''; // launch day, like '2027-02-01': earlier points stop counting on every board. '' counts everything.
 const HOT_FINDS = 10, HOT_DAYS = 30, FRESH_DAYS = 30, BOARD_TOP = 25, DAY = 864e5;
@@ -571,10 +573,10 @@ const ZONE = 'America/Indiana/Indianapolis';
 
 // Every earning as {p: player key, t: time, v: points, g: 'hunt' | 'collect' | 'bonus', find: a photo find}, oldest first.
 function earnings(ss) {
-  const caches = readCaches(ss), byId = {}, items = {}, seen = {}, names = {}, ftf = {}, out = [], words = readWords(ss);
+  const caches = readCaches(ss), byId = {}, items = {}, seen = {}, names = {}, ftf = {}, out = [], words = readWords(ss), staff = staffNames(ss);
   caches.forEach(c => byId[c.id] = c);
   readItems(ss).forEach(c => items[c.id] = c);
-  const add = (player, t, v, g, find) => { const p = lower(player); if (!p || isNaN(t)) return; names[p] = names[p] || player; out.push({p, t, v, g, find: !!find}); };
+  const add = (player, t, v, g, find) => { const p = lower(player); if (!p || isNaN(t) || staff.includes(p)) return; names[p] = names[p] || player; out.push({p, t, v, g, find: !!find}); };
   const logs = table(ss, 'Logs').rows.filter(r => !voided(r)).sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));
   for (const r of logs) {
     const p = lower(r.player), k = p + '|' + r.cacheId, t = Date.parse(r.submittedAt), c = byId[r.cacheId], it = items[r.cacheId];
@@ -593,6 +595,8 @@ function earnings(ss) {
   }
   return {names, list: out.sort((a, b) => a.t - b.t)};
 }
+
+const staffNames = ss => table(ss, 'Staff').rows.map(r => lower(r.player)).filter(Boolean);
 
 // The day, week (its Monday), month and year a time falls in, Indianapolis time.
 const dayKeys = {};
@@ -639,7 +643,7 @@ function leaderboard(ss, player, now) {
     week: x => periods(x.t).week === nowP.week, month: x => periods(x.t).month === nowP.month, year: x => periods(x.t).year === nowP.year,
     all: () => true, hot: x => x.find && x.t > now - HOT_DAYS * DAY, fresh: x => first[x.p] > now - FRESH_DAYS * DAY
   };
-  const out = {ok: true, hotFinds: HOT_FINDS, hotDays: HOT_DAYS, freshDays: FRESH_DAYS, boards: {}, last: {}};
+  const out = {ok: true, hotFinds: HOT_FINDS, hotDays: HOT_DAYS, freshDays: FRESH_DAYS, sitsOut: !!you && staffNames(ss).includes(you), boards: {}, last: {}};
   for (const g of ['any', 'hunt', 'collect']) {
     const mine = g === 'any' ? all : all.filter(x => x.g === g);
     out.boards[g] = {}; out.last[g] = {};

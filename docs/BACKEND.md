@@ -49,6 +49,7 @@ Keep the row-1 column names as they are. The script adds a new column by itself 
 - Boards count points **earned**, not the balance, so buying hints never moves anyone down.
 - `week`, `month` and `year` start fresh on Monday, the 1st and January 1, Indianapolis time. `all` is everything. `hot` is each player's best 10 photo finds of the last 30 days. `fresh` is players within 30 days of their first points.
 - A hide counts from the cache's `published` date in Caches.
+- Everyone in the Staff tab is left off every board, finds and hides both. They keep their points to spend.
 - **At launch:** set `BOARD_START` near the leaderboard code to launch day (like `2027-02-01`) and deploy a new version. Every board then ignores beta points. Players keep their balance.
 - The board sizes and day counts are the constants on the next line.
 
