@@ -39,7 +39,7 @@ Keep the row-1 column names as they are. The script adds a new column by itself 
 - **Finds** (`form: cfind`): `photo` pays 20 + 10 per star and opens every coordinate and photo. `word` pays 1 and opens nothing, so claiming a find isn't a cheap look; a photo can be added later for the difference. `had` pays nothing. `undo` takes back a `word` or a `had`.
 - **Other players' photos** (`form: cphotos`): 15 points.
 - In Points these are the kinds `coord`, `photos`, `find`, `claim`, `had` and `undo`. In Logs, a find without a photo has the log type `Found, no photo`, which becomes `Photo added` or `Undone` later.
-- To add a set: add its rows, then set `live` to true for its key in `js/pages/collect-sets.js`. The page shows one live set for now.
+- To add a set: add its rows, copy their public words to `data/completionist.json`, then set `live`, `line` and `yours` for its key in `js/pages/collect-sets.js`. The page shows one set at a time; `?set=KEY` opens a set and `?id=ID` opens one collectible.
 - The daily photo check gets the name and description to compare with, since there's no hider's photo. `?tab=review` has no login, so someone who reads this code could find photo links there without paying. Coordinates can't be reached that way.
 
 ## The leaderboards

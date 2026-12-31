@@ -7,7 +7,8 @@
 .tile svg{width:100%;height:auto;aspect-ratio:100/58;display:block}
 .tile b{font:700 17px/1.05 "Barlow Condensed",sans-serif;padding:7px 9px 2px}
 .tile small{font-size:13px;line-height:1.25;color:var(--soft);padding:0 9px;margin-top:auto}
-.tile.live{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.tile.live{border-color:var(--accent)}
+.tile[aria-current]{box-shadow:0 0 0 2px var(--accent)}
 .tile.live small{color:var(--acc-ink);font-weight:700}
 .tile:not(.live) svg{opacity:.55}
 .bar{height:5px;border-radius:9px;background:var(--line);margin:6px 9px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}

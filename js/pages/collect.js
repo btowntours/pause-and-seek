@@ -3,22 +3,32 @@
 (async function () {
   const G = PS_GEO, {$, esc} = PS, P = PS_POINTS, R = P.RULES, STEPS = R.coords, D = PS_DATA;
   const KEY = 'ps-collect-v1', still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let items = [], mine = {}, finds = {}, sel = null, filter = 'need', logging = false, busy = false, photo = null, note = '', savedCard = '';
+  // every = all live collectibles, items = the ones in the set on screen.
+  let every = [], items = [], set = null, mine = {}, finds = {}, sel = null, filter = 'need', logging = false, busy = false, photo = null, note = '', savedCard = '';
   const num = c => Number(c.id.split('-')[1]);
   const my = c => mine[c.id] || {steps: 0, got: '', photos: false, coords: []};
   const todo = () => items.filter(c => !my(c).got);
   const cur = () => items.find(c => c.id === sel) || null;
   const word = p => G.address(p.x, p.y, p.sq === 10);
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({items, mine})); } catch (e) {} };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({items: every, mine, set: set.key})); } catch (e) {} };
 
   // ---- sets ----
+  const LIVE = PS_SETS.filter(s => s.live), setOf = id => LIVE.find(s => s.key === (every.find(c => c.id === id) || {}).set);
+  function useSet(s) {
+    set = s; items = every.filter(c => c.set === s.key);
+    $('sname').textContent = s.name; $('sline').textContent = s.line; $('wname').textContent = s.yours; $('list').setAttribute('aria-label', s.name);
+    const was = $('cseries').value, all = [...new Set(items.map(c => c.series))].sort();
+    $('cseries').innerHTML = '<option value="">All series</option>' + all.map(x => `<option>${esc(x)}</option>`).join('');
+    $('cseries').value = all.includes(was) ? was : '';
+  }
   function drawSets() {
-    const got = items.length - todo().length, pct = items.length ? got / items.length * 100 : 0;
     for (const main of [true, false]) $(main ? 't1' : 't2').innerHTML = PS_SETS.filter(s => s.main === main).sort((a, b) => b.live - a.live).map(s => {
       const art = `<svg viewBox="0 0 100 58" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s.art}</svg>`;
-      return s.live ? `<a class="tile live" href="#shead">${art}<b>${esc(s.name)}</b><small>${items.length ? `${got} of ${items.length}` : 'Open now'}</small><span class="bar"><i style="width:${pct}%"></i></span></a>`
+      const l = every.filter(c => c.set === s.key), got = l.filter(c => my(c).got).length;
+      return s.live ? `<a class="tile live" href="?set=${s.key}#shead" data-set="${s.key}"${s === set ? ' aria-current="true"' : ''}>${art}<b>${esc(s.name)}</b><small>${l.length ? `${got} of ${l.length}` : 'Open now'}</small><span class="bar"><i style="width:${l.length ? got / l.length * 100 : 0}%"></i></span></a>`
         : `<div class="tile">${art}<b>${esc(s.name)}</b><small>Coming later</small></div>`; }).join('');
-    $('left').textContent = items.length ? todo().length : ''; $('leftt').textContent = items.length ? `to go, ${got} of ${items.length} done` : '';
+    const n = todo().length;
+    $('left').textContent = items.length ? n : ''; $('leftt').textContent = items.length ? `to go, ${items.length - n} of ${items.length} done` : '';
   }
 
   // ---- list and checklist ----
@@ -95,7 +105,7 @@
     if (d) { take(d); if (sel === id && !busy && !logging) { drawSide(); } }
   }
   function take(d) {
-    if (d.items) items = d.items;
+    if (d.items) { every = d.items; useSet(set); }
     if (d.mine) mine = d.mine;
     if (d.finds) finds[d.finds.id] = d.finds;
     keep();
@@ -103,7 +113,7 @@
   function pick(id, scroll) {
     if (busy) return;
     sel = id; logging = false; note = ''; savedCard = ''; dropPhoto();
-    history.replaceState(null, '', id ? '?id=' + encodeURIComponent(id) : location.pathname);
+    history.replaceState(null, '', id ? '?id=' + encodeURIComponent(id) : '?set=' + set.key);
     all(false); $('side').scrollTop = 0;
     const b = document.querySelector('.it[aria-pressed=true]');
     if (b) { const l = $('list'), q = b.getBoundingClientRect(), w = l.getBoundingClientRect();
@@ -111,6 +121,12 @@
     if (scroll) $('hunt').scrollIntoView({behavior: still ? 'auto' : 'smooth', block: 'start'});
     if (id && !finds[id]) loadFinds(id);
   }
+  for (const t of ['t1', 't2']) $(t).addEventListener('click', e => {
+    const a = e.target.closest('[data-set]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); if (busy) return;
+    if (a.dataset.set !== set.key) { $('cfind').value = ''; $('cseries').value = ''; useSet(LIVE.find(s => s.key === a.dataset.set)); keep(); pick((todo()[0] || {}).id || null); $('list').scrollTo(0, 0); $(t).querySelector(`[data-set=${set.key}]`)?.focus({preventScroll: true}); }
+    $('shead').scrollIntoView({behavior: still ? 'auto' : 'smooth', block: 'start'});
+  });
   function dropPhoto() { if (photo) URL.revokeObjectURL(photo.url); photo = null; }
   $('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) pick(b.dataset.id, innerWidth <= 660); });
   $('sq').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) pick(b.dataset.id, true); });
@@ -170,14 +186,15 @@
   document.addEventListener('ps-points', () => { if (!busy && !logging) drawSide(); });
 
   // ---- start: draw from this browser's copy, then from the Sheet ----
-  const want = new URLSearchParams(location.search).get('id');
+  const args = new URLSearchParams(location.search), want = args.get('id');
+  useSet(LIVE.find(s => s.key === args.get('set')) || LIVE.find(s => s.key === 'cars'));
   function start() {
-    $('cseries').innerHTML = '<option value="">All series</option>' + [...new Set(items.map(c => c.series))].sort().map(s => `<option>${esc(s)}</option>`).join('');
+    useSet(!sel && setOf(want) || set);
     if (!cur()) sel = (items.find(c => c.id === want) || todo()[0] || {}).id || null;
   }
-  try { const k = JSON.parse(localStorage.getItem(KEY)); if (k && Array.isArray(k.items) && k.items.length) { items = k.items; mine = k.mine || {}; start(); } } catch (e) {}
+  try { const k = JSON.parse(localStorage.getItem(KEY)); if (k && Array.isArray(k.items) && k.items.length) { every = k.items; mine = k.mine || {}; if (!args.get('set')) set = LIVE.find(s => s.key === k.set) || set; start(); } } catch (e) {}
   all(false);
   const d = await D.getCollect(sel || want);
-  if (d) { const series = $('cseries').value; take(d); start(); $('cseries').value = series; if (!busy && !logging) all(false); if (sel && !finds[sel]) loadFinds(sel); }
-  else { if (!items.length) { items = await D.getCollectWords(); start(); all(false); } $('cmsg').innerHTML = '<p class="banner info" style="margin-top:14px">You can read, but coordinates and finds can\'t be reached right now. Try again in a moment.</p>'; }
+  if (d) { take(d); start(); if (!busy && !logging) all(false); if (sel && !finds[sel]) loadFinds(sel); }
+  else { if (!every.length) { every = await D.getCollectWords(); start(); all(false); } $('cmsg').innerHTML = '<p class="banner info" style="margin-top:14px">You can read, but coordinates and finds can\'t be reached right now. Try again in a moment.</p>'; }
 })();
