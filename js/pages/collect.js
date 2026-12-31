@@ -179,5 +179,5 @@
   all(false);
   const d = await D.getCollect(sel || want);
   if (d) { const series = $('cseries').value; take(d); start(); $('cseries').value = series; if (!busy && !logging) all(false); if (sel && !finds[sel]) loadFinds(sel); }
-  else { if (!items.length) $('hunt').hidden = true; $('cmsg').innerHTML = '<p class="banner info" style="margin-top:14px">The car list can\'t be reached right now. Try again in a moment.</p>'; }
+  else { if (!items.length) { items = await D.getCollectWords(); start(); all(false); } $('cmsg').innerHTML = '<p class="banner info" style="margin-top:14px">You can read, but coordinates and finds can\'t be reached right now. Try again in a moment.</p>'; }
 })();

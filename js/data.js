@@ -138,6 +138,8 @@
       return Array.isArray(d.items) ? d : null;
     } catch (e) { return null; }
   }
+  // The words alone (data/completionist.json), for when the Sheet can't be reached.
+  const getCollectWords = () => fetch('data/completionist.json').then(r => r.json()).catch(() => []);
   // A Drive photo's picture link (proof photos are shared as "anyone with the link").
   const photoUrl = (id, w = 800) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
   async function hiddenWord() { const st = await loadState(); return st?.word || null; }
@@ -210,7 +212,7 @@
     return best;
   }
 
-  window.PS_DATA = {getCollect, buyCoord: (itemId, step) => submit('ccoord', {itemId, step}), buyPhotos: itemId => submit('cphotos', {itemId}),
+  window.PS_DATA = {getCollect, getCollectWords, buyCoord: (itemId, step) => submit('ccoord', {itemId, step}), buyPhotos: itemId => submit('cphotos', {itemId}),
     collectFind: p => submit('cfind', p), getCaches, getCache, getLogs, getFame, photoUrl,
     flagLog: (logId, reason) => submit('flag', {logId, reason}), fameLog: (logId, on) => submit('fame', {logId, on}), getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, saveCode, saveCard, reveal, online, hiddenWord, loadState,
     submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p),

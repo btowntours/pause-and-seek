@@ -32,7 +32,7 @@ Keep the row-1 column names as they are. The script adds a new column by itself 
 
 ## The Completionist game
 
-`completionist.html` reads the **Collectibles** tab through `?tab=collect`. The site gets the words, series and ratings. `x`, `y`, `salt` and `source` never leave the Sheet.
+`completionist.html` reads the **Collectibles** tab through `?tab=collect`. The site gets the words, series and ratings. `x`, `y`, `salt` and `source` never leave the Sheet. `data/completionist.json` is a copy of the public words, shown if the Sheet can't be reached.
 
 - **Coordinates** (`form: ccoord`): 5, 10, 20, then 40 points. The first two are circles of 1 mile and a quarter mile around a nudged point. The nudge comes from the row's secret `salt` (16 random hex characters), because this code is public. A row without a salt can't sell rough coordinates.
 - **Finds** (`form: cfind`): `photo` pays 20 + 10 per star and opens every coordinate and photo. `word` pays 1 and opens nothing, so claiming a find isn't a cheap look; a photo can be added later for the difference. `had` pays nothing. `undo` takes back a `word` or a `had`.
