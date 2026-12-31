@@ -27,7 +27,7 @@
    <div class="hero">${c.photo ? `<img src="${esc(c.photo)}" alt="Photo for ${esc(c.name)}" id="heroimg"><p class="note">${hunt ? 'Where was this taken? Stand in the same spot.' : 'Photo from the hider.'} Tap to enlarge.</p>`
      : `<div class="ph" style="background:${t.c}">${t.k}</div><p class="note">Puzzle cache: no photo until you solve it.</p>`}</div>
    <div>
-    <span class="pill"><i class="tdot" style="background:${t.c}"></i>${esc(c.type)}</span>
+    <span class="pill"><i class="tdot" style="background:${t.c}"></i>${esc(c.type)}</span>${c.tags.includes('Maybe a spoiler') ? ' <span class="pill warn">⚠ Maybe a spoiler</span>' : ''}
     <h1 style="margin-top:8px">${esc(c.name)}</h1>
     <p class="meta">${esc(c.id)} · hidden by <b>${esc(c.hider)}</b>${c.published ? ' · ' + esc(new Date(c.published + 'T12:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'})) : ''} · GTA VI</p>
     <div class="dt">
@@ -37,7 +37,7 @@
      <div>Worth<b>${P.findValue(c)} pts</b></div>
     </div>
     <div id="where"></div>
-    <div class="tags">${c.tags.map(x => `<span class="pill">${esc(x)}</span>`).join('')}</div>
+    <div class="tags">${c.tags.filter(x => x !== 'Maybe a spoiler').map(x => `<span class="pill">${esc(x)}</span>`).join('')}</div>
    </div>
   </div>
   <div class="two" style="margin-top:28px">

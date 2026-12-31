@@ -24,7 +24,7 @@
     $('gallery').innerHTML = vis.map(c => {
       const n = P.hintsBought(c.id), found = P.hasFound(c.id), wait = c.status === 'needs-location';
       return `<a class="shot" href="cache.html?id=${encodeURIComponent(c.id)}">
-        <span class="shot-img"><img src="${esc(c.photo)}" alt="Photohunt: ${esc(c.name)}" loading="lazy">${found ? '<span class="badge found">★ Found</span>' : wait ? '<span class="badge wait">Coming soon</span>' : P.isEasy(c) ? '<span class="badge easy">Easy</span>' : ''}</span>
+        <span class="shot-img"><img src="${esc(c.photo)}" alt="Photohunt: ${esc(c.name)}" loading="lazy">${found ? '<span class="badge found">★ Found</span>' : wait ? '<span class="badge wait">Coming soon</span>' : P.isEasy(c) ? '<span class="badge easy">Easy</span>' : ''}${c.tags.includes('Maybe a spoiler') ? '<span class="badge maybe">⚠ Maybe a spoiler</span>' : ''}</span>
         <span class="shot-body"><b>${esc(c.name)}</b>
         <span class="meta">D${c.difficulty} / T${c.terrain} · worth ${P.findValue(c)} pts${n ? ` · ${n} hint${n > 1 ? 's' : ''} used` : ''}</span></span></a>`;
     }).join('') || '<p class="meta">Nothing here yet.</p>';

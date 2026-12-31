@@ -208,6 +208,19 @@
   "published": "2026-12-30"
  },
  {
+  "id": "PS-17",
+  "name": "Their, They're, There.",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2.5,
+  "terrain": 3.0,
+  "photo": "assets/img/c17.jpg",
+  "logCondition": "On the catwalk with your phone out, the painted face and lettering behind you.",
+  "tags": "Maybe a spoiler",
+  "hider": "Maestro",
+  "published": "2026-12-30"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
