@@ -156,6 +156,58 @@
   "published": "2026-12-20"
  },
  {
+  "id": "PS-13",
+  "name": "Pes",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2.5,
+  "terrain": 1.5,
+  "photo": "assets/img/c13.jpg",
+  "logCondition": "Your character at the spot, holding their phone, with the clue photo's view behind them.",
+  "tags": "",
+  "hider": "Maestro",
+  "published": "2026-12-30"
+ },
+ {
+  "id": "PS-14",
+  "name": "Gator Life",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2,
+  "terrain": 1,
+  "photo": "assets/img/c14.jpg",
+  "logCondition": "Your character at the spot, holding their phone, with the clue photo's view behind them.",
+  "tags": "",
+  "hider": "Maestro",
+  "published": "2026-12-30"
+ },
+ {
+  "id": "PS-15",
+  "name": "This Way",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 1.5,
+  "terrain": 1.0,
+  "photo": "assets/img/c15.jpg",
+  "logCondition": "Your character at the spot, holding their phone, with the clue photo's view behind them.",
+  "tags": "",
+  "hider": "Maestro",
+  "published": "2026-12-30"
+ },
+ {
+  "id": "PS-16",
+  "name": "Shooting Star ⭐",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2.0,
+  "terrain": 1.0,
+  "photo": "assets/img/c16.jpg",
+  "logCondition": "Beside the star with your phone out, the star in view. It looks like a projected light, so it likely only shows after dark.",
+  "tags": "Likely night only",
+  "hider": "Maestro",
+  "published": "2026-12-30"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
