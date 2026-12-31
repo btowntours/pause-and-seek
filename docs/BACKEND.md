@@ -25,6 +25,7 @@ Caches columns:
 - `region`, `town`: Photohunt hints 1 and 2. Use names from the in-game map.
 - Tag `Collectible` stops the Photohunt hints at the town.
 - `tags`: separate with semicolons, e.g. `Mailbox series; Indoors`.
+- Tag `Maybe a spoiler` puts a warning on the photo card and at the top of the cache page.
 - `photo`: a path like `assets/img/c4.jpg`, or a public image link.
 - `answerHash`: only for Mystery caches. The SHA-256 of the answer address in lower case (like `sweaty gator 47`). The script checks answers; the hash never leaves the Sheet.
 
