@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f3a42">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Completionist Caching</title>
+<link rel="stylesheet" href="css/collect.css">
+</head>
+<body class="last" data-game="collect">
+<main>
+<div class="wrap">
+ <h1>Completionist Caching</h1>
+ <p class="lead" style="margin:8px 0 0">The game's own collectibles, as caches. Each one starts with a description and nothing else. Stuck? Spend points for a rough coordinate, then spend more to sharpen it.</p>
+ <h2 class="grp">Bonus series</h2>
+ <div class="tiles" id="t2"></div>
+ <h2 class="grp">Counts toward the game's 100%</h2>
+ <div class="tiles" id="t1"></div>
+ <div class="shead" id="shead"><div><h2>Standout cars</h2><p id="sline">Named cars, trucks, bikes, boats and aircraft that sit parked in the same place. This is the first batch, and more will follow.</p></div>
+  <div class="togo" aria-live="polite"><b id="left"></b><span id="leftt"></span></div></div>
+ <div class="ctools">
+  <input type="text" id="cfind" placeholder="Search by name" aria-label="Search by name" autocomplete="off">
+  <select id="cseries" aria-label="Series"><option value="">All series</option></select>
+  <button class="chip" data-f="need" aria-pressed="true">To find</button><button class="chip" data-f="got" aria-pressed="false">Found</button>
+ </div>
+ <div id="cmsg"></div>
+ <div class="hunt" id="hunt">
+  <div id="list" aria-label="Cars"><p class="meta" style="padding:8px">Loading…</p></div>
+  <div class="page only" id="page"><p id="desc"></p><div class="mapwrap"><div id="map" aria-label="Map of Leonida"></div><p id="say" aria-live="polite"></p></div></div>
+  <div id="side"></div>
+ </div>
+</div>
+<section class="wall"><div class="wrap">
+ <h2>Your cars</h2>
+ <p>Filled in is found. Dashed is still out there: tap one to open its page.</p>
+ <div class="sq" id="sq"></div>
+</div></section>
+<section><div class="wrap how">
+ <div><h3>Reading is free</h3><p>Open any description you like. Points only go when you ask for a coordinate, and the price goes up as it gets sharper.</p></div>
+ <div><h3>What a find pays</h3><p>Prove it with a photo and you get 20 points plus 10 for every difficulty and terrain star. Just say you found it and you get 1.</p></div>
+ <div><h3>Other players' photos</h3><p>Seeing them costs 15 points, because a photo gives a lot away. Post your own proof and they open for free.</p></div>
+ <div><h3>What you had already</h3><p>Recognize one from its description? Tick it off for free. It pays nothing, but it clears your list.</p></div>
+</div></section>
+</main>
+<div id="lightbox" role="dialog" aria-label="Player photo" tabindex="-1"></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/points.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pages/collect-sets.js"></script>
+<script src="js/pages/collect.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) 
 | Tab | What's in it | Written by |
 |---|---|---|
 | Caches | One row per cache. Same columns as `data/caches.csv`. The site shows these. | You (the reviewer) |
+| Collectibles | The Completionist game: one row per collectible (`id`, `set`, `name`, `series`, `status`, `difficulty`, `terrain`, `description`, `x`, `y`, `salt`, `source`). Only rows with status `published` show | You |
 | Logs | Every log: cache, log type, player, hidden word, text, proof photo link, first to find | Log form |
 | Hides | New hides waiting for review, with links to the spot photo and pause map | Hide form |
 | Points | Every point a player earns or spends: hints, finds, hides, hidden word, first to find | The site |
@@ -28,6 +29,17 @@ Caches columns:
 - `answerHash`: only for Mystery caches. The SHA-256 of the answer address in lower case (like `sweaty gator 47`). The script checks answers; the hash never leaves the Sheet.
 
 Keep the row-1 column names as they are. The script adds a new column by itself if the site starts sending a new field.
+
+## The Completionist game
+
+`completionist.html` reads the **Collectibles** tab through `?tab=collect`. The site gets the words, series and ratings. `x`, `y`, `salt` and `source` never leave the Sheet. `data/completionist.json` is a copy of the public words, shown if the Sheet can't be reached.
+
+- **Coordinates** (`form: ccoord`): 5, 10, 20, then 40 points. The first two are circles of 1 mile and a quarter mile around a nudged point. The nudge comes from the row's secret `salt` (16 random hex characters), because this code is public. A row without a salt can't sell rough coordinates.
+- **Finds** (`form: cfind`): `photo` pays 20 + 10 per star and opens every coordinate and photo. `word` pays 1 and opens nothing, so claiming a find isn't a cheap look; a photo can be added later for the difference. `had` pays nothing. `undo` takes back a `word` or a `had`.
+- **Other players' photos** (`form: cphotos`): 15 points.
+- In Points these are the kinds `coord`, `photos`, `find`, `claim`, `had` and `undo`. In Logs, a find without a photo has the log type `Found, no photo`, which becomes `Photo added` or `Undone` later.
+- To add a set: add its rows, then set `live` to true for its key in `js/pages/collect-sets.js`. The page shows one live set for now.
+- The daily photo check gets the name and description to compare with, since there's no hider's photo. `?tab=review` has no login, so someone who reads this code could find photo links there without paying. Coordinates can't be reached that way.
 
 ## Publishing a hide
 

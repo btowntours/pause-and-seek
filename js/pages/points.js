@@ -6,7 +6,10 @@
     row('Starting balance', R.start + ' pts') +
     R.hints.map((h, i) => row(`Photohunt hint ${i + 1}: ${esc(h.label)}`, '−' + h.cost)).join('') +
     row(`Find a cache: ${R.findBase} + ${R.findPerStar} per difficulty and terrain star (D1.5/T1.5 = ${R.findBase + R.findPerStar * 3})`, '+' + (R.findBase + R.findPerStar * 2) + ' to +' + (R.findBase + R.findPerStar * 10)) +
-    row('First to find', '+' + R.firstToFind) +
+    R.coords.map(s => row(`Completionist coordinate: ${esc(s.label.toLowerCase())}`, '−' + s.cost)).join('') +
+    row('Completionist: see other players\' photos of one find', '−' + R.photos) +
+    row('Completionist find with a photo pays the same as a cache. On your word alone:', '+' + R.wordFind) +
+    row('First to find a cache', '+' + R.firstToFind) +
     row('Hide a cache (paid when it\'s published)', '+' + R.hidePublished) +
     row('Each favorite point your cache gets', '+' + R.favorite, true) +
     row('Spot the week\'s hidden word somewhere on the site and type it into a log (once a week)', '+' + R.hiddenWord);

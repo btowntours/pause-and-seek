@@ -16,7 +16,12 @@
     firstToFind: 25,   // needs the Sheet: only the server knows who was first
     hidePublished: 50, // needs the Sheet: paid when a reviewer publishes the hide
     favorite: 10,      // needs the Sheet: paid to the hider for each favorite point a finder gives
-    hiddenWord: 15     // the week's hidden word, typed into a log: once per week
+    hiddenWord: 15,    // the week's hidden word, typed into a log: once per week
+    // Completionist game: what each closer coordinate costs, other players' photos, and a find without a photo.
+    // A find with a photo pays the same as a cache (findBase + findPerStar).
+    coords: [{label: 'Within a mile', cost: 5}, {label: 'Within a quarter mile', cost: 10},
+             {label: 'Inside one 330 ft square', cost: 20}, {label: 'Inside 33 ft', cost: 40}],
+    photos: 15, wordFind: 1
   };
   const KEY = 'ps-points-v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {ledger: []}; } catch { return {ledger: []}; } };

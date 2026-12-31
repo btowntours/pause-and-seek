@@ -11,11 +11,14 @@
 //                                  points and earned hints, and the hidden word if it's on page P
 // GET  ?tab=caches                 public cache list as CSV (secret columns left out)
 //                                  (on a cache page, also that cache's logs, newest first)
+// GET  ?tab=collect&device=D&id=I  the Completionist game: its caches (words only), what this browser has
+//                                  bought and found, and who found cache I (photos only once earned)
 // GET  ?tab=leaderboard            points earned per player, worked out from Logs and Caches only
 // GET  ?tab=fame                   the photo hall of fame (proof photos a reviewer picked to keep)
 // GET  ?tab=review&since=ISO       logs and reports since a time, for the daily photo check
 // GET  ?tab=photo&id=DRIVE_ID      one proof photo as base64, only if a log links to it (daily photo check)
-// POST {form: 'log' | 'hide' | 'report' | 'flag' | 'fame' | 'hint' | 'answer' | 'restore', device, ...}
+// POST {form: 'log' | 'hide' | 'report' | 'flag' | 'fame' | 'hint' | 'answer' | 'restore' |
+//             'ccoord' | 'cphotos' | 'cfind', device, ...}   (the last three are the Completionist game)
 
 // The Pause & Seek Sheet. Opening it by id lets this run as a bound or a standalone script.
 const SHEET_ID = '1db-470lJ-rZiomts2mjizsqmLCbrutSIXek7geh77ow';
@@ -27,6 +30,11 @@ const HINTS = [{key: 'region', label: 'Region', cost: 5}, {key: 'town', label: '
                {key: 'square', label: 'Neighborhood', cost: 20}, {key: 'exact', label: 'Exact', cost: 40}];
 const FIND_BASE = 20, FIND_PER_STAR = 10, FTF_POINTS = 25, HIDE_POINTS = 50, WORD_POINTS = 15;
 const UNLOCK_FINDS = 2;
+// Completionist game: no pictures, a description only. Each step costs points and gets closer.
+// Steps with r are a circle (metres) around a point nudged off the real spot; then the 100 m square; then 10 m.
+const COORDS = [{label: 'Within a mile', cost: 5, r: 1609}, {label: 'Within a quarter mile', cost: 10, r: 402},
+                {label: '330 ft square', cost: 20, sq: 100}, {label: '33 ft address', cost: 40, sq: 10}];
+const PHOTOS_COST = 15, WORD_FIND = 1; // seeing other players' photos; a find on the player's word alone
 // Player names: the first browser to use a name owns it (Players tab). That browser gets a save code
 // once ("Sweaty Pelican 42"); the Sheet keeps only a hash of it. Name + save code moves the name to a new
 // browser. Lose the code and the name is gone: there's no recovery. Staff names and their secret codes
@@ -49,7 +57,8 @@ const MAX_PHOTO_BYTES = 500 * 1024; // the site shrinks photos to about 300 KB; 
 const PHOTO_DAYS = 365;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 // how many sends one browser gets in a window: [count, seconds]
-const RATE = {log: [10, 600], hide: [5, 600], report: [10, 600], flag: [20, 600], fame: [60, 600], hint: [30, 600], answer: [30, 3600], restore: [10, 3600]};
+const RATE = {log: [10, 600], hide: [5, 600], report: [10, 600], flag: [20, 600], fame: [60, 600], hint: [30, 600], answer: [30, 3600], restore: [10, 3600],
+  ccoord: [40, 600], cphotos: [30, 600], cfind: [80, 600]};
 
 // ---- hidden word: one row per week in the "Hidden words" tab (word, page, selector, how). ----
 // Row 2 is the week starting Monday 2026-12-21 7:41 AM Indianapolis, row 3 the next week, and so on.
@@ -72,9 +81,11 @@ function doGet(e) {
       const w = weekWord(ss);
       if (w && p.page && samePage(w.page, p.page)) out.word = {word: w.word, selector: w.selector, how: w.how};
       const onCache = /^cache\.html\?(.*&)?id=([^&]+)/.exec(String(p.page || ''));
-      if (onCache) out.logs = publicLogs(ss, decodeURIComponent(onCache[2]), p.device);
+      const cid = onCache && decodeURIComponent(onCache[2]);
+      if (cid) out.logs = caches.some(c => c.id === cid) ? publicLogs(ss, cid, p.device) : [];
       return json(out);
     }
+    if (p.tab === 'collect') return json(collectState(ss, p.device, String(p.id || '')));
     if (p.tab === 'fame') return json({fame: fame(ss)});
     if (p.tab === 'review') return json(review(ss, p.since));
     if (p.tab === 'photo') return json(photoFor(ss, String(p.id || '')));
@@ -104,14 +115,16 @@ function doPost(e) {
   if (!lock.tryLock(25000)) return json({ok: false, error: 'The site is busy. Try again in a moment.'});
   try {
     const ss = book();
-    const out = ({log: postLog, hide: postHide, report: postReport, flag: postFlag, fame: postFame, hint: postHint, answer: postAnswer, restore: postRestore})[form](ss, rec);
+    const out = ({log: postLog, hide: postHide, report: postReport, flag: postFlag, fame: postFame, hint: postHint, answer: postAnswer, restore: postRestore,
+      ccoord: postCoord, cphotos: postPhotos, cfind: postFind})[form](ss, rec);
     // A new name hands back its save code, once. A save code from another browser hands back that
     // player's browser id, so this browser carries on with their points and hints.
     if (out.ok && rec.newSaveCode) out.saveCode = rec.newSaveCode;
     if (out.ok && rec.adoptDevice) out.adoptDevice = rec.adoptDevice;
     if (out.ok && form !== 'answer') out.me = me(ss, rec.device, readCaches(ss));
+    if (out.ok && /^c(coord|photos|find)$/.test(form)) out.collect = collectState(ss, rec.device, String(rec.itemId || ''), true);
     // Once a day, the first send of the day also clears out proof photos older than a year.
-    try { if (form === 'log' || form === 'report' || form === 'flag') dailyCleanup(ss); } catch (e) {}
+    try { if (form === 'log' || form === 'cfind' || form === 'report' || form === 'flag') dailyCleanup(ss); } catch (e) {}
     return json(out);
   } catch (err) {
     if (err && err.player) return json({ok: false, error: err.message});
@@ -210,7 +223,7 @@ function postHide(ss, rec) {
 }
 
 function postReport(ss, rec) {
-  const c = readCaches(ss).find(k => k.id === rec.cacheId);
+  const c = readCaches(ss).find(k => k.id === rec.cacheId) || readItems(ss).find(k => k.id === rec.cacheId);
   if (!c) fail('Unknown cache.');
   append(table(ss, 'Reports').sh, {submittedAt: new Date().toISOString(), cacheId: c.id, reason: pick(rec.reason, REPORT_REASONS, 'reason'),
     note: str(rec.note, 500), player: str(rec.player, 30), device: rec.device});
@@ -248,6 +261,8 @@ function postFame(ss, rec) {
   const id = str(rec.logId, 20), t = table(ss, 'Logs'), log = t.rows.find(r => logId(r) === id);
   if (!log) fail('That log isn\'t there any more.');
   if (!driveId(log.proofPhoto)) fail('That log has no photo to keep.');
+  // The hall of fame is public, and Completionist photos have to be earned.
+  if (!readCaches(ss).some(c => c.id === log.cacheId)) fail('Completionist photos can\'t go in the hall of fame.');
   const v = rec.on ? Utilities.formatDate(new Date(), 'America/Indiana/Indianapolis', 'yyyy-MM') : '';
   setCell(t.sh, log._row, 'fame', v);
   return {ok: true, fame: v};
@@ -258,7 +273,7 @@ function isStaff(ss, rec) {
 }
 function fame(ss) {
   const byId = {}; readCaches(ss).forEach(c => byId[c.id] = c);
-  return table(ss, 'Logs').rows.filter(r => r.fame && driveId(r.proofPhoto) && !voided(r))
+  return table(ss, 'Logs').rows.filter(r => r.fame && byId[r.cacheId] && driveId(r.proofPhoto) && !voided(r))
     .sort((a, b) => String(b.fame).localeCompare(String(a.fame)) || String(b.submittedAt).localeCompare(String(a.submittedAt)))
     .map(r => ({id: logId(r), month: r.fame, player: r.player, cacheId: r.cacheId, cacheName: byId[r.cacheId] ? byId[r.cacheId].name : '',
       photo: driveId(r.proofPhoto), text: r.text}));
@@ -267,6 +282,8 @@ function fame(ss) {
 function review(ss, since) {
   const t = since && !isNaN(Date.parse(since)) ? new Date(since).toISOString() : new Date(Date.now() - 2 * 864e5).toISOString();
   const byId = {}; table(ss, 'Caches').rows.forEach(c => byId[c.id] = c);
+  // Completionist finds have no hider's photo: compare the proof with the name and the description instead.
+  readItems(ss).forEach(c => byId[c.id] = {name: c.name, logCondition: 'Completionist game (no hider photo). The photo should show: ' + c.name + '. ' + c.description});
   const logs = table(ss, 'Logs').rows.filter(r => String(r.submittedAt) > t).map(r => ({id: logId(r), t: r.submittedAt, cacheId: r.cacheId,
     cacheName: (byId[r.cacheId] || {}).name || '', cachePhoto: (byId[r.cacheId] || {}).photo || '', logCondition: (byId[r.cacheId] || {}).logCondition || '',
     type: r.logType, player: r.player, text: r.text, photo: driveId(r.proofPhoto), approved: r.approved || ''}));
@@ -316,6 +333,127 @@ function postAnswer(ss, rec) {
   if (!c || !c.answerHash) fail('No puzzle to check here.');
   const key = str(rec.key, 60).toLowerCase();
   return {ok: true, correct: !!key && sha256(key) === String(c.answerHash).toLowerCase()};
+}
+
+// ---- the Completionist game ----
+// The game's own collectibles, one row each in the Collectibles tab:
+//   id, set, name, series, status, difficulty, terrain, description, x, y, salt, source
+// Players see the words for free. The spot (x, y) and the salt never leave the Sheet; a browser gets only the
+// steps it paid for, or all of them after a photo find. A find without a photo opens nothing, so that
+// claiming one isn't a cheap look.
+const WORD_LOG = 'Found, no photo';
+const readItems = ss => ss.getSheetByName('Collectibles') ? table(ss, 'Collectibles').rows.filter(c => c.id && c.status === 'published') : [];
+const publicItem = c => ({id: c.id, set: c.set, name: c.name, series: c.series, difficulty: Number(c.difficulty), terrain: Number(c.terrain), description: c.description});
+
+// One step's answer. The rough circles are nudged by an amount worked out from the row's secret salt, then
+// snapped to a 100 m square, so neither the middle of a circle nor this public code gives the spot away.
+function coordStep(c, i) {
+  const x = Number(c.x), y = Number(c.y), st = COORDS[i];
+  if (st.sq === 100) return Object.assign(cellCentre(x, y), {sq: 100});
+  if (st.sq) return {x: AX + Math.floor((x - AX) / 10) * 10 + 5, y: AY - Math.floor((AY - y) / 10) * 10 - 5, sq: 10};
+  if (!c.salt) fail('This one isn\'t ready yet. Try another.');
+  const h = sha256(c.salt + '|' + c.id + '|' + i), a = parseInt(h.slice(0, 8), 16) / 0xffffffff * 2 * Math.PI, k = st.r * (.3 + .4 * parseInt(h.slice(8, 16), 16) / 0xffffffff);
+  return Object.assign(cellCentre(x + Math.cos(a) * k, y + Math.sin(a) * k), {r: st.r});
+}
+// Where one browser stands with one collectible, from its Points rows (oldest first).
+function standing(rows, id) {
+  const s = {steps: 0, got: '', photos: false};
+  for (const r of rows) {
+    if (r.ref !== id) continue;
+    if (r.kind === 'coord') s.steps++;
+    else if (r.kind === 'photos') s.photos = true;
+    else if (r.kind === 'find') s.got = 'photo';
+    else if (s.got !== 'photo' && r.kind === 'claim') s.got = 'word';
+    else if (s.got !== 'photo' && r.kind === 'had') s.got = 'had';
+    else if (s.got !== 'photo' && r.kind === 'undo') s.got = '';
+  }
+  return s;
+}
+// mineOnly: skip the full list (the page already has it) and send just this browser's side.
+function collectState(ss, device, id, mineOnly) {
+  const items = readItems(ss), out = {ok: true, mine: {}};
+  if (!mineOnly) out.items = items.map(publicItem);
+  const rows = okDevice(device) ? table(ss, 'Points').rows.filter(r => r.device === device) : [];
+  const refs = {}; rows.forEach(r => refs[r.ref] = 1);
+  for (const c of items) {
+    if (!refs[c.id]) continue;
+    const s = standing(rows, c.id), n = s.got === 'photo' ? COORDS.length : Math.min(s.steps, COORDS.length);
+    if (s.steps || s.got || s.photos) out.mine[c.id] = {steps: s.steps, got: s.got, photos: s.photos, coords: Array.from({length: n}, (_, i) => coordStep(c, i))};
+  }
+  if (id && items.some(c => c.id === id)) out.finds = itemFinds(ss, id, device, out.mine[id]);
+  return out;
+}
+// Who found it. Photo links only for a browser that paid for them or posted its own.
+function itemFinds(ss, id, device, mine) {
+  const open = !!mine && (mine.photos || mine.got === 'photo');
+  const logs = table(ss, 'Logs').rows.filter(r => r.cacheId === id && (r.logType === 'Found it' || r.logType === WORD_LOG) && !voided(r))
+    .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
+  const flags = open ? table(ss, 'Reports').rows.filter(r => r.logId && r.device === device).map(r => r.logId) : [];
+  return {id, open, photoCount: logs.filter(r => driveId(r.proofPhoto)).length, list: logs.slice(0, 60).map(r => {
+    const o = {t: r.submittedAt, player: r.player, photo: !!driveId(r.proofPhoto)};
+    if (open && o.photo) { o.pic = driveId(r.proofPhoto); o.logId = logId(r); o.flagged = flags.includes(o.logId); }
+    return o; })};
+}
+const item = (ss, id) => readItems(ss).find(k => k.id === id) || fail('That one isn\'t open yet.');
+const balanceOf = rows => rows.reduce((a, r) => a + (Number(r.pts) || 0), 0);
+
+function postCoord(ss, rec) {
+  const c = item(ss, rec.itemId), pts = table(ss, 'Points'), mine = pts.rows.filter(r => r.device === rec.device), s = standing(mine, c.id);
+  if (s.got === 'photo') fail('You proved this one, so every coordinate is already open.');
+  if (s.steps >= COORDS.length) fail('That\'s as close as we get you.');
+  // The page says which step it's buying, so a double click or a stale tab can't buy two.
+  if (rec.step !== s.steps) return {ok: true, already: true};
+  const h = COORDS[s.steps], bal = balanceOf(mine);
+  if (bal < h.cost) fail('This costs ' + h.cost + ' points and you have ' + bal + '.');
+  coordStep(c, s.steps); // stops here, before any points go, if the row isn't ready
+  addPoints(pts, {player: str(rec.player, 30), device: rec.device, kind: 'coord', ref: c.id, pts: -h.cost, note: h.label + ': ' + c.name});
+  return {ok: true};
+}
+
+function postPhotos(ss, rec) {
+  const c = item(ss, rec.itemId), pts = table(ss, 'Points'), mine = pts.rows.filter(r => r.device === rec.device), s = standing(mine, c.id);
+  if (s.photos || s.got === 'photo') return {ok: true, already: true};
+  if (!itemFinds(ss, c.id, rec.device).photoCount) fail('No player photos yet.');
+  const bal = balanceOf(mine);
+  if (bal < PHOTOS_COST) fail('This costs ' + PHOTOS_COST + ' points and you have ' + bal + '.');
+  addPoints(pts, {player: str(rec.player, 30), device: rec.device, kind: 'photos', ref: c.id, pts: -PHOTOS_COST, note: 'Player photos: ' + c.name});
+  return {ok: true};
+}
+
+// how: 'photo' (full points), 'word' (1 point, a photo can be added later for the rest),
+// 'had' (found before this site: ticked off, no points), 'undo' (takes back a 'word' or a 'had').
+function postFind(ss, rec) {
+  const c = item(ss, rec.itemId), how = pick(rec.how, ['photo', 'word', 'had', 'undo'], 'find');
+  let player = '';
+  if (how === 'photo' || how === 'word') { player = name(rec.player); claim(ss, rec, player); }
+  const pts = table(ss, 'Points'), mine = pts.rows.filter(r => r.device === rec.device), s = standing(mine, c.id);
+  if (s.got === 'photo') fail('You already proved this one.');
+  const logs = table(ss, 'Logs');
+  const own = r => r.cacheId === c.id && (r.device === rec.device || (player && lower(r.player) === lower(player)));
+  const wordLogs = logs.rows.filter(r => own(r) && r.logType === WORD_LOG);
+  const now = new Date().toISOString(), out = {ok: true, earned: 0};
+  const pay = (kind, n, note) => { addPoints(pts, {player: player || str(rec.player, 30), device: rec.device, kind, ref: c.id, pts: n, note}); out.earned = n; };
+  if (how === 'had') {
+    if (s.got) fail('This one is already ticked off.');
+    pay('had', 0, 'Already had ' + c.name);
+  } else if (how === 'undo') {
+    if (!s.got) return {ok: true, already: true};
+    pay('undo', s.got === 'word' ? -WORD_FIND : 0, 'Took back ' + c.name);
+    logs.rows.filter(r => r.cacheId === c.id && r.device === rec.device && r.logType === WORD_LOG).forEach(r => setCell(logs.sh, r._row, 'logType', 'Undone'));
+  } else if (how === 'word') {
+    if (s.got === 'word' || wordLogs.length || logs.rows.some(r => own(r) && r.logType === 'Found it')) fail('You already logged this one.');
+    append(logs.sh, {submittedAt: now, cacheId: c.id, logType: WORD_LOG, player, hiddenWord: '', text: '', proofPhoto: '', firstToFind: false, device: rec.device});
+    pay('claim', WORD_FIND, 'Found, no photo: ' + c.name);
+  } else {
+    if (!rec.proofPhoto) fail('Pick your photo first.');
+    if (logs.rows.some(r => own(r) && r.logType === 'Found it')) fail('You already logged this one.');
+    const photo = savePhoto(checkPhoto(rec.proofPhoto), player + ' - ' + c.id);
+    append(logs.sh, {submittedAt: now, cacheId: c.id, logType: 'Found it', player, hiddenWord: '', text: '', proofPhoto: photo, firstToFind: false, device: rec.device});
+    wordLogs.forEach(r => setCell(logs.sh, r._row, 'logType', 'Photo added'));
+    pay('find', findValue(c) - (wordLogs.length ? WORD_FIND : 0), 'Found ' + c.name);
+  }
+  if (player) claimPoints(ss, rec.device, player);
+  return out;
 }
 
 // ---- what a browser has earned ----
@@ -424,6 +562,7 @@ function ensureTab(ss, tabName, head) {
 function leaderboard(ss) {
   const caches = readCaches(ss), byId = {};
   caches.forEach(c => byId[c.id] = c);
+  const items = {}; readItems(ss).forEach(c => items[c.id] = c);
   const tot = {}, seen = {}, names = {};
   const add = (p, v) => { const k = lower(p); if (!k) return; names[k] = names[k] || p; tot[k] = (tot[k] || 0) + v; };
   const logs = table(ss, 'Logs').rows.filter(r => String(r.approved).toLowerCase() !== 'no')
@@ -435,6 +574,10 @@ function leaderboard(ss) {
       seen[p + '|' + r.cacheId] = 1;
       add(r.player, findValue(byId[r.cacheId]));
       if (!ftf[r.cacheId]) { ftf[r.cacheId] = 1; add(r.player, FTF_POINTS); }
+    }
+    if (items[r.cacheId] && !seen[p + '|' + r.cacheId]) {
+      if (r.logType === 'Found it') { seen[p + '|' + r.cacheId] = 1; add(r.player, findValue(items[r.cacheId])); }
+      else if (r.logType === WORD_LOG) { seen[p + '|' + r.cacheId] = 1; add(r.player, WORD_FIND); }
     }
     const w = words.length ? weekWordAt(words, new Date(r.submittedAt).getTime()) : null;
     if (w && r.hiddenWord && String(r.hiddenWord).toUpperCase() === w.word && !seen[p + '|w|' + w.week]) { seen[p + '|w|' + w.week] = 1; add(r.player, WORD_POINTS); }
