@@ -128,6 +128,15 @@
     const d = await r.json(); if (!Array.isArray(d.fame)) throw new Error(d.error || 'no list');
     return d.fame;
   }
+  // The leaderboards, with this player's own places. null if the Sheet can't be reached.
+  async function getBoards() {
+    if (!cfg.submitUrl) return null;
+    try {
+      const r = await fetch(cfg.submitUrl + '?tab=leaderboard&player=' + encodeURIComponent(getPlayer()), {cache: 'no-store'});
+      const d = await r.json();
+      return d && d.boards ? d : null;
+    } catch (e) { return null; }
+  }
   // The Completionist game: every live collectible (words only), what this browser has bought and found, and who
   // found the one with this id. null if the Sheet can't be reached.
   async function getCollect(id) {
@@ -213,7 +222,7 @@
   }
 
   window.PS_DATA = {getCollect, getCollectWords, buyCoord: (itemId, step) => submit('ccoord', {itemId, step}), buyPhotos: itemId => submit('cphotos', {itemId}),
-    collectFind: p => submit('cfind', p), getCaches, getCache, getLogs, getFame, photoUrl,
+    collectFind: p => submit('cfind', p), getCaches, getCache, getLogs, getFame, getBoards, photoUrl,
     flagLog: (logId, reason) => submit('flag', {logId, reason}), fameLog: (logId, on) => submit('fame', {logId, on}), getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, saveCode, saveCard, reveal, online, hiddenWord, loadState,
     submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p),
     buyHint: id => submit('hint', {cacheId: id}),

@@ -13,7 +13,7 @@
 //                                  (on a cache page, also that cache's logs, newest first)
 // GET  ?tab=collect&device=D&id=I  the Completionist game: its caches (words only), what this browser has
 //                                  bought and found, and who found cache I (photos only once earned)
-// GET  ?tab=leaderboard            points earned per player, worked out from Logs and Caches only
+// GET  ?tab=leaderboard&player=N   the leaderboards (points earned, by week, month, year and so on), and N's own places
 // GET  ?tab=fame                   the photo hall of fame (proof photos a reviewer picked to keep)
 // GET  ?tab=review&since=ISO       logs and reports since a time, for the daily photo check
 // GET  ?tab=photo&id=DRIVE_ID      one proof photo as base64, only if a log links to it (daily photo check)
@@ -73,7 +73,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     const ss = book();
-    if (p.tab === 'leaderboard') return json(leaderboard(ss));
+    if (p.tab === 'leaderboard') return json(leaderboard(ss, str(p.player, 30)));
     if (p.tab === 'state') {
       const caches = readCaches(ss);
       const out = {caches: caches.map(publicCache)};
@@ -556,34 +556,97 @@ function ensureTab(ss, tabName, head) {
   return tabName;
 }
 
-// ---- leaderboard: from the Sheet only, never from what a browser says ----
-// Finds (once per player and cache, unless a reviewer marked the log approved = no), first to find,
-// the hidden word (once per week), and caches the player hid that are published.
-function leaderboard(ss) {
-  const caches = readCaches(ss), byId = {};
+// ---- leaderboards: from the Sheet only, never from what a browser says ----
+// Every board counts points EARNED. Buying hints, coordinates or photos never moves anyone down.
+// What earns: finds (once per player and cache, unless a reviewer marked the log approved = no), first to
+// find, the hidden word (once per week), and caches the player hid that are published.
+//   week, month, year   start fresh on Monday, the 1st and January 1 (Indianapolis time)
+//   all                 everything since launch
+//   hot                 each player's best HOT_FINDS photo finds of the last HOT_DAYS days, finds only
+//   fresh               players in their first FRESH_DAYS days
+// Each board comes three ways: every game, Photohunts and the other caches ('hunt'), and Completionist ('collect').
+const BOARD_START = ''; // launch day, like '2027-02-01': earlier points stop counting on every board. '' counts everything.
+const HOT_FINDS = 10, HOT_DAYS = 30, FRESH_DAYS = 30, BOARD_TOP = 25, DAY = 864e5;
+const ZONE = 'America/Indiana/Indianapolis';
+
+// Every earning as {p: player key, t: time, v: points, g: 'hunt' | 'collect' | 'bonus', find: a photo find}, oldest first.
+function earnings(ss) {
+  const caches = readCaches(ss), byId = {}, items = {}, seen = {}, names = {}, ftf = {}, out = [], words = readWords(ss);
   caches.forEach(c => byId[c.id] = c);
-  const items = {}; readItems(ss).forEach(c => items[c.id] = c);
-  const tot = {}, seen = {}, names = {};
-  const add = (p, v) => { const k = lower(p); if (!k) return; names[k] = names[k] || p; tot[k] = (tot[k] || 0) + v; };
-  const logs = table(ss, 'Logs').rows.filter(r => String(r.approved).toLowerCase() !== 'no')
-    .sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));
-  const ftf = {}, words = readWords(ss);
+  readItems(ss).forEach(c => items[c.id] = c);
+  const add = (player, t, v, g, find) => { const p = lower(player); if (!p || isNaN(t)) return; names[p] = names[p] || player; out.push({p, t, v, g, find: !!find}); };
+  const logs = table(ss, 'Logs').rows.filter(r => !voided(r)).sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));
   for (const r of logs) {
-    const p = lower(r.player);
-    if (r.logType === 'Found it' && byId[r.cacheId] && !seen[p + '|' + r.cacheId]) {
-      seen[p + '|' + r.cacheId] = 1;
-      add(r.player, findValue(byId[r.cacheId]));
-      if (!ftf[r.cacheId]) { ftf[r.cacheId] = 1; add(r.player, FTF_POINTS); }
-    }
-    if (items[r.cacheId] && !seen[p + '|' + r.cacheId]) {
-      if (r.logType === 'Found it') { seen[p + '|' + r.cacheId] = 1; add(r.player, findValue(items[r.cacheId])); }
-      else if (r.logType === WORD_LOG) { seen[p + '|' + r.cacheId] = 1; add(r.player, WORD_FIND); }
-    }
-    const w = words.length ? weekWordAt(words, new Date(r.submittedAt).getTime()) : null;
-    if (w && r.hiddenWord && String(r.hiddenWord).toUpperCase() === w.word && !seen[p + '|w|' + w.week]) { seen[p + '|w|' + w.week] = 1; add(r.player, WORD_POINTS); }
+    const p = lower(r.player), k = p + '|' + r.cacheId, t = Date.parse(r.submittedAt), c = byId[r.cacheId], it = items[r.cacheId];
+    if (!seen[k] && r.logType === 'Found it' && (c || it)) {
+      seen[k] = 1;
+      add(r.player, t, findValue(c || it), c ? 'hunt' : 'collect', true);
+      if (c && !ftf[c.id]) { ftf[c.id] = 1; add(r.player, t, FTF_POINTS, 'hunt'); }
+    } else if (!seen[k] && r.logType === WORD_LOG && it) { seen[k] = 1; add(r.player, t, WORD_FIND, 'collect'); }
+    const w = words.length && r.hiddenWord ? weekWordAt(words, t) : null;
+    if (w && String(r.hiddenWord).toUpperCase() === w.word && !seen[p + '|w|' + w.week]) { seen[p + '|w|' + w.week] = 1; add(r.player, t, WORD_POINTS, 'bonus'); }
   }
-  for (const c of caches) if (c.status === 'published' && c.hider) add(c.hider, HIDE_POINTS);
-  return Object.keys(tot).map(k => ({player: names[k], points: tot[k]})).sort((a, b) => b.points - a.points);
+  // "published" is a plain date: count it from the middle of that day, so it lands on the right day here.
+  for (const c of caches) if (c.status === 'published' && c.hider) {
+    const d = String(c.published || ''), t = Date.parse(/^\d{4}-\d\d-\d\d$/.test(d) ? d + 'T17:00:00Z' : d);
+    add(c.hider, isNaN(t) ? 0 : t, HIDE_POINTS, 'hunt');
+  }
+  return {names, list: out.sort((a, b) => a.t - b.t)};
+}
+
+// The day, week (its Monday), month and year a time falls in, Indianapolis time.
+const dayKeys = {};
+function periods(t) {
+  const h = Math.floor(t / 36e5);
+  if (dayKeys[h]) return dayKeys[h];
+  const d = Utilities.formatDate(new Date(t), ZONE, 'yyyy-MM-dd'), noon = Date.parse(d + 'T12:00:00Z');
+  return dayKeys[h] = {week: new Date(noon - (new Date(noon).getUTCDay() + 6) % 7 * DAY).toISOString().slice(0, 10), month: d.slice(0, 7), year: d.slice(0, 4)};
+}
+
+// player: optional, to also send that player's own place when they're below the top BOARD_TOP.
+function leaderboard(ss, player, now) {
+  now = now || Date.now();
+  const e = earnings(ss), start = BOARD_START ? Date.parse(BOARD_START + 'T05:00:00Z') : -Infinity;
+  const all = e.list.filter(x => x.t >= start && x.t <= now), you = lower(player), nowP = periods(now);
+  const first = {}; all.forEach(x => { if (!(x.p in first)) first[x.p] = x.t; });
+  const before = {
+    week: new Date(Date.parse(nowP.week) - 7 * DAY).toISOString().slice(0, 10),
+    month: new Date(Date.parse(nowP.month + '-01') - DAY).toISOString().slice(0, 7),
+    year: String(Number(nowP.year) - 1)
+  };
+  // Adds up a list into ranked rows. Same points, same place; whoever got there first is listed first.
+  const rank = (list, best) => {
+    const by = {};
+    list.forEach(x => { (by[x.p] = by[x.p] || []).push(x); });
+    const rows = Object.keys(by).map(p => {
+      const xs = best ? by[p].sort((a, b) => b.v - a.v || a.t - b.t).slice(0, best) : by[p];
+      return {p, v: xs.reduce((a, x) => a + x.v, 0), t: xs.reduce((a, x) => Math.max(a, x.t), 0), f: xs.filter(x => x.find).length};
+    }).sort((a, b) => b.v - a.v || a.t - b.t);
+    rows.forEach((r, i) => { r.r = i && rows[i - 1].v === r.v ? rows[i - 1].r : i + 1; });
+    return rows;
+  };
+  const show = r => ({rank: r.r, player: e.names[r.p], points: r.v, finds: r.f});
+  const board = rows => {
+    const o = {players: rows.length, top: rows.slice(0, BOARD_TOP).map(show)}, i = you ? rows.findIndex(r => r.p === you) : -1;
+    if (i >= 0) {
+      o.you = show(rows[i]);
+      const up = rows.slice(0, i).filter(r => r.v > rows[i].v).pop();
+      if (up) o.you.behind = up.v - rows[i].v;
+    }
+    return o;
+  };
+  const cuts = {
+    week: x => periods(x.t).week === nowP.week, month: x => periods(x.t).month === nowP.month, year: x => periods(x.t).year === nowP.year,
+    all: () => true, hot: x => x.find && x.t > now - HOT_DAYS * DAY, fresh: x => first[x.p] > now - FRESH_DAYS * DAY
+  };
+  const out = {ok: true, hotFinds: HOT_FINDS, hotDays: HOT_DAYS, freshDays: FRESH_DAYS, boards: {}, last: {}};
+  for (const g of ['any', 'hunt', 'collect']) {
+    const mine = g === 'any' ? all : all.filter(x => x.g === g);
+    out.boards[g] = {}; out.last[g] = {};
+    for (const k in cuts) out.boards[g][k] = board(rank(mine.filter(cuts[k]), k === 'hot' ? HOT_FINDS : 0));
+    for (const k in before) out.last[g][k] = rank(mine.filter(x => periods(x.t)[k] === before[k])).filter(r => r.r <= 3).slice(0, 5).map(show);
+  }
+  return out;
 }
 
 // ---- hidden word ----

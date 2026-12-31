@@ -15,7 +15,7 @@ A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) 
 | Hides | New hides waiting for review, with links to the spot photo and pause map | Hide form |
 | Points | Every point a player earns or spends: hints, finds, hides, hidden word, first to find | The site |
 | Reports | Report button on cache pages, and ⚑ flags on logs (those rows have `logId`, `logPlayer`, `logPhoto`; one flag per browser per log) | Cache page |
-| Leaderboard | Points earned per player (a formula over Points). The site's own leaderboard (`?tab=leaderboard`) is worked out by the script from Logs and Caches instead | Automatic |
+| Leaderboard | Points earned per player (a formula over Points). The site's own leaderboards (`?tab=leaderboard`) are worked out by the script from Logs and Caches instead | Automatic |
 | Players | Each player name, the browser that claimed it first, and `codeHash`, a scrambled copy of the player's save code. Players move to a new browser themselves (Settings: name + save code). There's no recovery for a lost code: the player picks a new name. Deleting a row frees the name | The script |
 | Staff | Reviewer names and their secret codes. Add a name, then run `makeStaffCodes` in the script editor to give it a code. Reviewers type the code into Settings | You |
 | Hidden words | One row per week: `word`, `page`, `selector`, `how`. Row 2 is the week starting Mon Dec 21, 2026, row 3 the next, and so on; when the list runs out it starts again at the top. The `week` column is just a reminder | You |
@@ -40,6 +40,16 @@ Keep the row-1 column names as they are. The script adds a new column by itself 
 - In Points these are the kinds `coord`, `photos`, `find`, `claim`, `had` and `undo`. In Logs, a find without a photo has the log type `Found, no photo`, which becomes `Photo added` or `Undone` later.
 - To add a set: add its rows, then set `live` to true for its key in `js/pages/collect-sets.js`. The page shows one live set for now.
 - The daily photo check gets the name and description to compare with, since there's no hider's photo. `?tab=review` has no login, so someone who reads this code could find photo links there without paying. Coordinates can't be reached that way.
+
+## The leaderboards
+
+`leaderboard.html` reads `?tab=leaderboard&player=NAME`. The script works everything out from Logs, Caches, Collectibles and Hidden words each time, so there is nothing to reset and no tab to look after.
+
+- Boards count points **earned**, not the balance, so buying hints never moves anyone down.
+- `week`, `month` and `year` start fresh on Monday, the 1st and January 1, Indianapolis time. `all` is everything. `hot` is each player's best 10 photo finds of the last 30 days. `fresh` is players within 30 days of their first points.
+- A hide counts from the cache's `published` date in Caches.
+- **At launch:** set `BOARD_START` near the leaderboard code to launch day (like `2027-02-01`) and deploy a new version. Every board then ignores beta points. Players keep their balance.
+- The board sizes and day counts are the constants on the next line.
 
 ## Publishing a hide
 
