@@ -273,3 +273,4 @@ nav a.score{gap:4px}
 @media(max-width:1000px){.boards{grid-template-columns:repeat(3,minmax(0,1fr))}.boardrow{grid-template-columns:1fr}}
 @media(max-width:600px){.boards{gap:8px}.boards button{padding:10px;min-height:92px}.boards b{font-size:18px}.boards .place{font-size:28px}#game{flex-wrap:nowrap;width:100%;gap:4px}#game button{flex:1 1 auto;padding:0 6px;font-size:14px}}
 @media(max-width:380px){nav a{padding:0 4px;font-size:14px}nav a.score{padding:0 6px}}
+.empty{text-align:center;padding:26px 12px}.empty b{font:700 30px/1.1 "Barlow Condensed",sans-serif;color:var(--acc-ink)}.empty p{margin:6px 0 16px}
