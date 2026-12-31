@@ -128,6 +128,16 @@
     const d = await r.json(); if (!Array.isArray(d.fame)) throw new Error(d.error || 'no list');
     return d.fame;
   }
+  // The Completionist game: every live collectible (words only), what this browser has bought and found, and who
+  // found the one with this id. null if the Sheet can't be reached.
+  async function getCollect(id) {
+    if (!cfg.submitUrl) return null;
+    try {
+      const r = await fetch(cfg.submitUrl + '?tab=collect&device=' + encodeURIComponent(device()) + '&id=' + encodeURIComponent(id || ''), {cache: 'no-store'});
+      const d = await r.json();
+      return Array.isArray(d.items) ? d : null;
+    } catch (e) { return null; }
+  }
   // A Drive photo's picture link (proof photos are shared as "anyone with the link").
   const photoUrl = (id, w = 800) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
   async function hiddenWord() { const st = await loadState(); return st?.word || null; }
@@ -200,7 +210,8 @@
     return best;
   }
 
-  window.PS_DATA = {getCaches, getCache, getLogs, getFame, photoUrl,
+  window.PS_DATA = {getCollect, buyCoord: (itemId, step) => submit('ccoord', {itemId, step}), buyPhotos: itemId => submit('cphotos', {itemId}),
+    collectFind: p => submit('cfind', p), getCaches, getCache, getLogs, getFame, photoUrl,
     flagLog: (logId, reason) => submit('flag', {logId, reason}), fameLog: (logId, on) => submit('fame', {logId, on}), getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, saveCode, saveCard, reveal, online, hiddenWord, loadState,
     submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p),
     buyHint: id => submit('hint', {cacheId: id}),

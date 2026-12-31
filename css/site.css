@@ -242,3 +242,11 @@ nav a.score{gap:4px}
 .fame figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .fame img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;cursor:zoom-in}
 .fame figcaption{padding:10px 12px}.fame figcaption b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+/* the three games */
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0b2c33}
+.games>*{color:#c9e0e0;text-decoration:none;padding:11px max(16px,2vw);border-bottom:4px solid transparent;font-size:14px;line-height:1.3}
+.games b{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif;color:#fff}
+.games>div b{color:#9fb9bb}
+.games a:hover{background:rgba(255,255,255,.06)}
+.games a[aria-current]{border-color:var(--accent);background:rgba(255,255,255,.08)}
+@media(max-width:600px){.games>*{padding:9px 10px;font-size:13px;line-height:1.2}.games b{font-size:18px}.games a span{display:none}}
