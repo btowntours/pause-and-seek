@@ -82,7 +82,7 @@
       $('side').innerHTML = `${head}
        <div><label for="cname">Your player name</label><input type="text" id="cname" maxlength="30" autocomplete="nickname" value="${esc(name)}"></div>
        <div class="pickp"><h3>With a photo <span>+${value - (m.got === 'word' ? R.wordFind : 0)} points</span></h3>
-        <label class="drop" style="margin:0"><span class="meta">${photo ? '' : 'Tap to pick your screenshot: your character next to it, phone in hand.'}</span>${photo ? `<img src="${photo.url}" alt="Your photo">` : ''}<input type="file" id="cphoto" accept="image/*" aria-label="Your photo"></label>
+        <label class="drop" style="margin:0"><span class="meta">${photo ? '' : 'Tap to pick your screenshot: your character next to it, phone in hand. No mini map, please.'}</span>${photo ? `<img src="${photo.url}" alt="Your photo">` : ''}<input type="file" id="cphoto" accept="image/*" aria-label="Your photo"></label>
         <button class="btn" data-a="post" ${off || (photo ? '' : 'disabled')}>Post my photo</button></div>
        ${m.got === 'word' ? '' : `<div class="pickp"><h3>On your word <span>+${R.wordFind} point</span></h3><p>No photo needed. You can add one later for the rest.</p><button class="btn ghost" data-a="word" ${off}>Just say I found it</button></div>`}
        ${msg()}<div class="acts"><button class="btn ghost" data-a="back" ${off}>Back</button></div>`;

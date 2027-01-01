@@ -84,7 +84,7 @@
       clue: $('f-desc').value.trim(), hint: $('f-hint').value.trim(), logCondition: $('f-cond').value.trim(),
       walkingDirections: $('f-walk').value.trim(), hider: $('f-hider').value.trim(),
       spotPhoto: files.spotPhoto || null, pauseMap: files.pauseMap || null,
-      checks: {freeRoam: $('ok1').checked, noSpoilers: $('ok2').checked, phoneInPhoto: $('ok3').checked}
+      checks: {freeRoam: $('ok1').checked, noSpoilers: $('ok2').checked, phoneInPhoto: $('ok3').checked, noMiniMap: $('ok4').checked}
     };
   }
   function missing(r) {
@@ -95,6 +95,7 @@
     if (!r.hider) m.push('your player name (step 3)');
     if (need(r.type)) m.push(`${need(r.type)} more ${plural(need(r.type), r.type)} found first (step 3)`);
     if (!r.checks.freeRoam || !r.checks.noSpoilers) m.push('the two spoiler and free-roam ticks');
+    if (!r.checks.noMiniMap) m.push('the no mini map tick');
     return m;
   }
   function summary() { const r = record(), m = missing(r); $('sum').innerHTML = m.length ? 'Still needed: ' + m.map(esc).join(', ') + '.' : `${esc(r.name)} · ${esc(r.type)} · D${r.difficulty}/T${r.terrain} · ${esc(r.address)} · ${r.radius ? PS.fmtM(r.radius) + ' circle' : 'no circle'}`; }
