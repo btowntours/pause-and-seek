@@ -221,6 +221,18 @@
   "published": "2026-12-30"
  },
  {
+  "id": "PS-18",
+  "name": "Freddie's Nightmare",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2.0,
+  "terrain": 1.0,
+  "photo": "assets/img/c18.jpg",
+  "logCondition": "Your character at the orange hut, holding their phone. The tan 4x4 in the clue photo was the hider's ride, so don't expect to see it there.",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
