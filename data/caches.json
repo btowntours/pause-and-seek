@@ -359,6 +359,19 @@
   "published": "2027-01-01"
  },
  {
+  "id": "PS-29",
+  "name": "Hallowed Be Thy Gnome",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2,
+  "terrain": 1,
+  "photo": "assets/img/c29.jpg",
+  "logCondition": "Your character next to the gnome, holding their phone, with the red wooden wall in view.",
+  "tags": "Gnome series",
+  "hider": "Maestro",
+  "published": "2027-01-02"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
