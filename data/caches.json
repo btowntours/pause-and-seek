@@ -307,6 +307,19 @@
   "published": "2027-01-01"
  },
  {
+  "id": "PS-25",
+  "name": "Little Cuba Chicken",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 1.5,
+  "terrain": 1,
+  "photo": "assets/img/c25.jpg",
+  "logCondition": "Your character next to the chicken, holding their phone, with the highway columns in view.",
+  "tags": "",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
