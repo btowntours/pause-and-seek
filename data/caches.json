@@ -398,6 +398,19 @@
   "published": "2027-01-02"
  },
  {
+  "id": "PS-32",
+  "name": "Slice of Life",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 1.5,
+  "terrain": 1,
+  "photo": "assets/img/c32.jpg",
+  "logCondition": "Your character in front of the painted chef, holding their phone, with the chef's face in view.",
+  "tags": "",
+  "hider": "Maestro",
+  "published": "2027-01-02"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
