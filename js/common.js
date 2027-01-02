@@ -55,7 +55,54 @@
       errorTileUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQn7ABAAJhAXAiq59lAAAAAElFTkSuQmCC',
       bounds: L.latLngBounds(G.toLL(-16384, -16384), G.toLL(16384, 16384)),
       attribution: CREDIT}).addTo(map);
+    addGrid(map);
     return map;
+  }
+
+  // ---- the address grid, with its on/off button. Every map has one; the choice is remembered in this browser. ----
+  // Words sit on every square when there's room, and on every 2nd, 5th, 10th... square when zoomed out.
+  const GKEY = 'ps-grid';
+  function addGrid(map) {
+    const layer = L.layerGroup().addTo(map);
+    let on = false, btn;
+    try { on = localStorage.getItem(GKEY) === 'on'; } catch (e) {}
+    const word = (x, y, cls, w) => w && L.marker(G.toLL(x, y), {interactive: false, keyboard: false, icon: L.divIcon({className: '', iconSize: null, html: `<div class="gword ${cls}">${esc(w)}</div>`})}).addTo(layer);
+    function draw() {
+      layer.clearLayers();
+      if (!on) return;
+      const ppm = 2 ** map.getZoom() / G.Z0, END = G.AX + G.AW.length * 100, LOW = G.AY - G.BW.length * 100;
+      const clip = b => { const sw = G.fromLL(b.getSouthWest()), ne = G.fromLL(b.getNorthEast());
+        return {l: Math.max(sw.x, G.AX), r: Math.min(ne.x, END), b: Math.max(sw.y, LOW), t: Math.min(ne.y, G.AY)}; };
+      const v = clip(map.getBounds()), far = clip(map.getBounds().pad(.5)); // lines run past the edge so dragging doesn't show gaps
+      const step = [100, 200, 500, 1000, 2000, 5000].find(s => s * ppm >= 90) || 10000;
+      const lines = (gap, skip, style) => {
+        for (let x = G.AX + Math.ceil((far.l - G.AX) / gap) * gap; x <= far.r; x += gap) if (!skip || (x - G.AX) % skip) L.polyline([G.toLL(x, far.b), G.toLL(x, far.t)], style).addTo(layer);
+        for (let y = G.AY - Math.ceil((G.AY - far.t) / gap) * gap; y >= far.b; y -= gap) if (!skip || (G.AY - y) % skip) L.polyline([G.toLL(far.l, y), G.toLL(far.r, y)], style).addTo(layer);
+      };
+      lines(step, 0, {color: '#fff', weight: 1.2, opacity: .6, interactive: false});
+      if (step > 100 && 100 * ppm >= 24) lines(100, step, {color: '#fff', weight: 1, opacity: .3, interactive: false});
+      if (10 * ppm >= 40) lines(10, 100, {color: '#fff', weight: 1, opacity: .2, dashArray: '2 4', interactive: false});
+      // each column's first word along the top edge, each row's second word down the left edge,
+      // kept clear of the zoom buttons, and on narrow maps of the Grid button and address box too
+      const at = (x, y) => map.latLngToContainerPoint(G.toLL(x, y)), down = map.getSize().x < 700 ? 68 : 12;
+      const top = G.fromLL(map.containerPointToLatLng([0, down])).y, left = px => G.fromLL(map.containerPointToLatLng([px, 0])).x;
+      for (let c = Math.floor((v.l - G.AX) / step) * step / 100; G.AX + c * 100 < v.r; c += step / 100) { const x = G.AX + c * 100 + 50; if (at(x, top).x > 70) word(x, top, 'col', G.AW[c]); }
+      for (let r = Math.floor((G.AY - v.t) / step) * step / 100; G.AY - r * 100 > v.b; r += step / 100) { const y = G.AY - r * 100 - 50, py = at(0, y).y; if (py > 8 && Math.abs(py - down) > 20) word(left(py < 98 ? 50 : 6), y, 'row', G.BW[r]); }
+    }
+    map.setGrid = (v, save) => {
+      on = v; btn.setAttribute('aria-pressed', String(on));
+      if (save) try { localStorage.setItem(GKEY, on ? 'on' : 'off'); } catch (e) {}
+      map.whenReady(draw);
+    };
+    const Toggle = L.Control.extend({options: {position: 'topright'}, onAdd() {
+      btn = L.DomUtil.create('button', 'chip gridbtn'); btn.type = 'button'; btn.textContent = 'Grid'; btn.title = 'Show or hide the address grid';
+      L.DomEvent.disableClickPropagation(btn);
+      btn.addEventListener('click', () => map.setGrid(!on, true));
+      return btn;
+    }});
+    new Toggle().addTo(map);
+    map.on('moveend resize', draw);
+    map.setGrid(on);
   }
   function pinIcon(c, label) {
     const t = typeOf(c.type), grey = c.status === 'needs-location';
