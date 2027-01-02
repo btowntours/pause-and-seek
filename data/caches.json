@@ -281,6 +281,32 @@
   "published": "2027-01-01"
  },
  {
+  "id": "PS-23",
+  "name": "Dolphin Delivery",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 1.5,
+  "terrain": 1,
+  "photo": "assets/img/c23.jpg",
+  "logCondition": "Your character next to the dolphin, holding their phone, with the mailbox in view.",
+  "tags": "Mailbox series",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
+  "id": "PS-24",
+  "name": "Sea Cow Post",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 1.5,
+  "terrain": 1,
+  "photo": "assets/img/c24.jpg",
+  "logCondition": "Your character next to the manatee, holding their phone, with the mailbox in view.",
+  "tags": "Mailbox series",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
