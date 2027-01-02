@@ -333,6 +333,19 @@
   "published": "2027-01-01"
  },
  {
+  "id": "PS-27",
+  "name": "Fishnet Chicken",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 1.5,
+  "terrain": 1,
+  "photo": "assets/img/c27.jpg",
+  "logCondition": "Your character next to the chicken, holding their phone, with the crosswalk sign in view.",
+  "tags": "Chicken series",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
