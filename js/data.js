@@ -147,6 +147,16 @@
       return Array.isArray(d.items) ? d : null;
     } catch (e) { return null; }
   }
+  // The Scavenger Hunt: this week's list, what this browser has found, and other players' photos of one thing
+  // (only once this browser has found it). null if the Sheet can't be reached.
+  async function getScav(id) {
+    if (!cfg.submitUrl) return null;
+    try {
+      const r = await fetch(cfg.submitUrl + '?tab=scav&device=' + encodeURIComponent(device()) + '&id=' + encodeURIComponent(id || ''), {cache: 'no-store'});
+      const d = await r.json();
+      return d.ok && 'hunt' in d ? d : null;
+    } catch (e) { return null; }
+  }
   // The words alone (data/completionist.json), for when the Sheet can't be reached.
   const getCollectWords = () => fetch('data/completionist.json').then(r => r.json()).catch(() => []);
   // A Drive photo's picture link (proof photos are shared as "anyone with the link").
@@ -222,7 +232,7 @@
   }
 
   window.PS_DATA = {getCollect, getCollectWords, buyCoord: (itemId, step) => submit('ccoord', {itemId, step}), buyPhotos: itemId => submit('cphotos', {itemId}),
-    collectFind: p => submit('cfind', p), getCaches, getCache, getLogs, getFame, getBoards, photoUrl,
+    collectFind: p => submit('cfind', p), getScav, scavFind: p => submit('scav', p), getCaches, getCache, getLogs, getFame, getBoards, photoUrl,
     flagLog: (logId, reason) => submit('flag', {logId, reason}), fameLog: (logId, on) => submit('fame', {logId, on}), getPlaces, nearestTown, nearestRegion, getPlayer, parseCSV, staffCode, setStaffCode, saveCode, saveCard, reveal, online, hiddenWord, loadState,
     submitHide: p => submit('hide', p), submitLog: p => submit('log', p), submitReport: p => submit('report', p),
     buyHint: id => submit('hint', {cacheId: id}),

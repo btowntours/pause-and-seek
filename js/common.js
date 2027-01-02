@@ -21,6 +21,7 @@
   const NAV = [['index.html', 'Games', 'Games'], ['map.html', 'Map', 'Map'], ['hide.html', 'Hide a cache', 'Hide'], ['log.html', 'Log a find', 'Log'], ['leaderboard.html', 'Leaders', 'Ranks'], ['help.html', 'Help', 'Help']];
   const GAMES = [['hunt', 'index.html', 'Photohunts', 'Just a photo. Hidden by players and by us.'],
     ['collect', 'completionist.html', 'Completionist', 'The game\'s own collectibles. Words only.'],
+    ['scav', 'scavenger.html', 'Scavenger Hunt', 'Everyday things, anywhere. Ten at a time.'],
     ['puzzle', '', 'Puzzle Hunts', 'Coming soon.']];
   const CREDIT = 'Map art by the fan site <a href="https://gtadb.org">gtadb.org</a>, shared freely under a <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons</a> license. Not made by us or Rockstar.';
   function chrome() {
@@ -28,8 +29,8 @@
     const top = document.createElement('div');
     top.innerHTML = `<div class="beta">Private beta. <a class="ver" href="settings.html#changes" title="Site version: see what changed">v${esc(String(window.PS_CONFIG?.version || '?'))}${window.PS_CONFIG?.beta ? ' B' : ''}</a></div>
 <header class="top"><a class="logo" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#ff5c4d" stroke-width="3" stroke-dasharray="5 4"/><path d="M17 7c-4 0-7 3-7 7 0 5 7 12 7 12s7-7 7-12c0-4-3-7-7-7z" fill="#f2dcae"/><circle cx="17" cy="14" r="3" fill="#0f3a42"/></svg><span>Pause &amp; Seek<small>Caching Leonida Style</small></span></a>
-<nav aria-label="Main">${NAV.map(([h, t, s]) => `<a href="${h}"${h === here || (h === 'index.html' && ['cache.html', 'completionist.html'].includes(here)) ? ' aria-current="page"' : ''}><span class="nl">${t}</span><span class="ns">${s}</span></a>`).join('')}<a href="points.html" class="score"${here === 'points.html' ? ' aria-current="page"' : ''} title="Your points"><span aria-hidden="true">★</span> <b id="ps-score">${PS_POINTS.balance()}</b><span class="nl"> pts</span></a></nav></header>`;
-    // The three games, on the front page of each one.
+<nav aria-label="Main">${NAV.map(([h, t, s]) => `<a href="${h}"${h === here || (h === 'index.html' && ['cache.html', 'completionist.html', 'scavenger.html'].includes(here)) ? ' aria-current="page"' : ''}><span class="nl">${t}</span><span class="ns">${s}</span></a>`).join('')}<a href="points.html" class="score"${here === 'points.html' ? ' aria-current="page"' : ''} title="Your points"><span aria-hidden="true">★</span> <b id="ps-score">${PS_POINTS.balance()}</b><span class="nl"> pts</span></a></nav></header>`;
+    // The four games, on the front page of each one.
     const game = document.body.dataset.game;
     if (game) {
       const g = document.createElement('div');

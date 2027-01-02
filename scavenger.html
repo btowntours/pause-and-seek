@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f3a42">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<title>Pause &amp; Seek · Scavenger Hunt</title>
+<link rel="stylesheet" href="css/scav.css">
+</head>
+<body class="scav" data-game="scav">
+<main>
+<section class="board"><div class="wrap">
+ <div class="shead"><div><h1 id="stitle">Scavenger Hunt</h1><p id="sline">Everyday things, anywhere in Leonida. Find one, get your character in the shot, and send it in.</p></div>
+  <div class="stat" id="stat" aria-live="polite"></div></div>
+ <p class="note2" id="snote" aria-live="polite" hidden></p>
+ <div class="tiles" id="tiles"><p>Loading the list…</p></div>
+</div></section>
+<section><div class="wrap">
+ <h2>The first 100 finders of each thing get double</h2>
+ <div class="pay" id="pay"></div>
+ <div class="how">
+  <div><h3>Late is still fine</h3><p>Finder number 101 gets the normal points. The double only rewards being quick.</p></div>
+  <div><h3>The whole list pays 50 more</h3><p>Find everything before the next list comes out, and the bonus lands by itself.</p></div>
+  <div><h3>Fresh photos only</h3><p>Your character has to be in the picture, and it has to be taken during the hunt. Making it happen yourself counts.</p></div>
+  <div><h3>See what others found</h3><p>Send in your own photo of something, and everyone else's open up.</p></div>
+ </div>
+</div></section>
+</main>
+<dialog id="sd" aria-labelledby="sdt"></dialog>
+<div id="lightbox" role="dialog" aria-label="Player photo" tabindex="-1"></div>
+<script src="js/config.js"></script>
+<script src="js/words.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/points.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/pages/scav-art.js"></script>
+<script src="js/pages/scavenger.js"></script>
+</body>
+</html>

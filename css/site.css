@@ -244,14 +244,14 @@ nav a.score{gap:4px}
 .fame figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .fame img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;cursor:zoom-in}
 .fame figcaption{padding:10px 12px}.fame figcaption b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
-/* the three games */
-.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0b2c33}
+/* the four games */
+.games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0b2c33}
 .games>*{color:#c9e0e0;text-decoration:none;padding:11px max(16px,2vw);border-bottom:4px solid transparent;font-size:14px;line-height:1.3}
 .games b{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif;color:#fff}
 .games>div b{color:#9fb9bb}
 .games a:hover{background:rgba(255,255,255,.06)}
 .games a[aria-current]{border-color:var(--accent);background:rgba(255,255,255,.08)}
-@media(max-width:600px){.games>*{padding:9px 10px;font-size:13px;line-height:1.2}.games b{font-size:18px}.games a span{display:none}}
+@media(max-width:600px){.games{grid-template-columns:1fr 1fr}.games>*{padding:9px 16px;font-size:13px;line-height:1.2}.games b{font-size:18px}.games a span{display:none}}
 /* leaderboards (v0.20 B) */
 .boards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:18px 0 0}
 .boards button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;min-height:104px}
@@ -272,6 +272,6 @@ nav a.score{gap:4px}
 .lb tr.me td{background:light-dark(#fff3d6,#2b3a2a)}
 .lb tr.gap td{border-bottom:0;text-align:center;color:var(--soft);padding:2px}
 @media(max-width:1000px){.boards{grid-template-columns:repeat(3,minmax(0,1fr))}.boardrow{grid-template-columns:1fr}}
-@media(max-width:600px){.boards{gap:8px}.boards button{padding:10px;min-height:92px}.boards b{font-size:18px}.boards .place{font-size:28px}#game{flex-wrap:nowrap;width:100%;gap:4px}#game button{flex:1 1 auto;padding:0 6px;font-size:14px}}
+@media(max-width:600px){.boards{gap:8px}.boards button{padding:10px;min-height:92px}.boards b{font-size:18px}.boards .place{font-size:28px}#game{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:4px}#game button{flex:1 1 auto;padding:0 6px;font-size:14px}}
 @media(max-width:380px){nav a{padding:0 4px;font-size:14px}nav a.score{padding:0 6px}}
 .empty{text-align:center;padding:26px 12px}.empty b{font:700 30px/1.1 "Barlow Condensed",sans-serif;color:var(--acc-ink)}.empty p{margin:6px 0 16px}
