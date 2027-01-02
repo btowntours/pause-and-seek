@@ -301,7 +301,7 @@
   "difficulty": 1.5,
   "terrain": 1,
   "photo": "assets/img/c24.jpg",
-  "logCondition": "Your character next to the manatee, holding their phone, with the mailbox in view.",
+  "logCondition": "Your character next to the manatee, holding their phone, with the blue-gray house and its porch in view.",
   "tags": "Mailbox series",
   "hider": "Maestro",
   "published": "2027-01-01"
@@ -381,6 +381,19 @@
   "photo": "assets/img/c30.jpg",
   "logCondition": "Your character next to the gnome, holding their phone, with the flagpole in view.",
   "tags": "Gnome series",
+  "hider": "Maestro",
+  "published": "2027-01-02"
+ },
+ {
+  "id": "PS-31",
+  "name": "Oh, the Huge Manatee",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 1.5,
+  "terrain": 1,
+  "photo": "assets/img/c31.jpg",
+  "logCondition": "Your character next to the manatee, holding their phone, with the \"Keep your oil local\" banner in view.",
+  "tags": "Mailbox series",
   "hider": "Maestro",
   "published": "2027-01-02"
  },
