@@ -33,36 +33,8 @@
     }
   }
 
-  // ---- address grid: 100 m lines when zoomed in close, 10 m lines closer still, words on the edges ----
-  const gridLayer = L.layerGroup().addTo(map);
-  let gridOn = false;
-  function drawGrid() {
-    gridLayer.clearLayers();
-    $('gridnote').hidden = !gridOn;
-    if (!gridOn || map.getZoom() < 4) return;
-    const fine = map.getZoom() >= 7, b = map.getBounds(), sw = G.fromLL(b.getSouthWest()), ne = G.fromLL(b.getNorthEast());
-    const step = 100, x0 = Math.ceil((sw.x - G.AX) / step) * step + G.AX, y0 = G.AY - Math.ceil((G.AY - ne.y) / step) * step;
-    const st = {color: '#fff', weight: 1.2, opacity: .55, interactive: false}, st10 = {color: '#fff', weight: 1, opacity: .2, dashArray: '2 4', interactive: false};
-    for (let x = x0; x <= ne.x; x += step) L.polyline([G.toLL(x, sw.y), G.toLL(x, ne.y)], st).addTo(gridLayer);
-    for (let y = y0; y >= sw.y; y -= step) L.polyline([G.toLL(sw.x, y), G.toLL(ne.x, y)], st).addTo(gridLayer);
-    if (fine) {
-      for (let x = x0 - step; x <= ne.x; x += 10) if ((x - G.AX) % step) L.polyline([G.toLL(x, sw.y), G.toLL(x, ne.y)], st10).addTo(gridLayer);
-      for (let y = y0 + step; y >= sw.y; y -= 10) if ((G.AY - y) % step) L.polyline([G.toLL(sw.x, y), G.toLL(ne.x, y)], st10).addTo(gridLayer);
-    }
-    // words: each column's adjective along the top edge, each row's noun down the left edge
-    const top = ne.y - 12 / (2 ** map.getZoom() / G.Z0), left = sw.x + 6 / (2 ** map.getZoom() / G.Z0);
-    for (let x = x0 - step; x <= ne.x; x += step) {
-      const cx = Math.max(x + step / 2, sw.x), w = (G.address(cx, ne.y - 1, false) || '').split(' ')[0];
-      if (w) L.marker(G.toLL(x + step / 2, top), {interactive: false, keyboard: false, icon: L.divIcon({className: '', iconSize: null, html: `<div class="gword col">${esc(w)}</div>`})}).addTo(gridLayer);
-    }
-    for (let y = y0; y > sw.y - step; y -= step) {
-      const w = (G.address(sw.x + 1, y - step / 2, false) || '').split(' ')[1];
-      if (w) L.marker(G.toLL(left, y - step / 2), {interactive: false, keyboard: false, icon: L.divIcon({className: '', iconSize: null, html: `<div class="gword row">${esc(w)}</div>`})}).addTo(gridLayer);
-    }
-  }
-  map.on('moveend zoomend', () => { drawNames(); drawGrid(); });
+  map.on('moveend zoomend', drawNames);
   $('namesbtn').addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); drawNames(); });
-  $('gridbtn').addEventListener('click', e => { gridOn = !gridOn; e.currentTarget.setAttribute('aria-pressed', String(gridOn)); if (gridOn && map.getZoom() < 4) map.setZoom(4.5); drawGrid(); });
   drawNames();
 
   // ---- caches ----
@@ -134,7 +106,7 @@
         L.rectangle([G.toLL(p.x - 50, p.y + 50), G.toLL(p.x + 50, p.y - 50)], {color: '#ffb020', weight: 3, fillColor: '#ffb020', fillOpacity: .1, interactive: false}),
         L.marker(G.toLL(p.x, p.y + 50), {interactive: false, keyboard: false, icon: L.divIcon({className: '', iconSize: null, html: `<div class="gword sq">${esc(name)}</div>`})})
       ]).addTo(map);
-      if (!gridOn) { gridOn = true; $('gridbtn').setAttribute('aria-pressed', 'true'); }
+      map.setGrid(true);
     }
     map.flyTo(ll, p.full ? 7 : 6, {duration: .8});
     msg.textContent = p.full ? 'Jumped to ' + G.address(p.x, p.y) : 'Jumped to the ' + G.address(p.x, p.y, false) + ' square (' + G.len(100) + ' on each side). It\'s outlined in orange.';
