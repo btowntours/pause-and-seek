@@ -372,6 +372,19 @@
   "published": "2027-01-02"
  },
  {
+  "id": "PS-30",
+  "name": "Gnome Sweet Gnome",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 1.5,
+  "terrain": 1,
+  "photo": "assets/img/c30.jpg",
+  "logCondition": "Your character next to the gnome, holding their phone, with the flagpole in view.",
+  "tags": "Gnome series",
+  "hider": "Maestro",
+  "published": "2027-01-02"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
