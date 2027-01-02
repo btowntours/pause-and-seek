@@ -9,6 +9,8 @@
     R.coords.map(s => row(`Completionist coordinate: ${esc(s.label.toLowerCase())}`, '−' + s.cost)).join('') +
     row('Completionist: see other players\' photos of one find', '−' + R.photos) +
     row('Completionist find with a photo pays the same as a cache. On your word alone:', '+' + R.wordFind) +
+    Object.entries(R.scav.levels).map(([k, v]) => row(`Scavenger Hunt, ${esc(k)}: double for the first ${R.scav.first} finders`, `+${v} or +${v * 2}`)).join('') +
+    row('Scavenger Hunt: find everything on the list before it ends', '+' + R.scav.all) +
     row('First to find a cache', '+' + R.firstToFind) +
     row('Hide a cache (paid when it\'s published)', '+' + R.hidePublished) +
     row('Each favorite point your cache gets', '+' + R.favorite, true) +

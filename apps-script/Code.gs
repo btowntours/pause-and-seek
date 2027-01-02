@@ -13,12 +13,14 @@
 //                                  (on a cache page, also that cache's logs, newest first)
 // GET  ?tab=collect&device=D&id=I  the Completionist game: its caches (words only), what this browser has
 //                                  bought and found, and who found cache I (photos only once earned)
+// GET  ?tab=scav&device=D&id=I     the Scavenger Hunt: this week's list, what this browser has found, and
+//                                  other players' photos of item I (only once this browser has found it)
 // GET  ?tab=leaderboard&player=N   the leaderboards (points earned, by week, month, year and so on), and N's own places
 // GET  ?tab=fame                   the photo hall of fame (proof photos a reviewer picked to keep)
 // GET  ?tab=review&since=ISO       logs and reports since a time, for the daily photo check
 // GET  ?tab=photo&id=DRIVE_ID      one proof photo as base64, only if a log links to it (daily photo check)
 // POST {form: 'log' | 'hide' | 'report' | 'flag' | 'fame' | 'hint' | 'answer' | 'restore' |
-//             'ccoord' | 'cphotos' | 'cfind', device, ...}   (the last three are the Completionist game)
+//             'ccoord' | 'cphotos' | 'cfind' | 'scav', device, ...}   (c... is the Completionist game)
 
 // The Pause & Seek Sheet. Opening it by id lets this run as a bound or a standalone script.
 const SHEET_ID = '1db-470lJ-rZiomts2mjizsqmLCbrutSIXek7geh77ow';
@@ -34,6 +36,8 @@ const UNLOCK_FINDS = 2;
 // Steps with r are a circle (metres) around a point nudged off the real spot; then the 100 m square; then 10 m.
 const COORDS = [{label: 'Within a mile', cost: 5, r: 1609}, {label: 'Within a quarter mile', cost: 10, r: 402},
                 {label: '330 ft square', cost: 20, sq: 100}, {label: '33 ft address', cost: 40, sq: 10}];
+// Scavenger Hunt: points by level. The first SCAV_FIRST finders of each thing get double; the whole list pays SCAV_ALL more.
+const SCAV_PTS = {'Gimme': 5, 'Look around': 10, 'Tricky': 20, 'Good luck': 50}, SCAV_FIRST = 100, SCAV_ALL = 50;
 const PHOTOS_COST = 15, WORD_FIND = 1; // seeing other players' photos; a find on the player's word alone
 // Player names: the first browser to use a name owns it (Players tab). That browser gets a save code
 // once ("Sweaty Pelican 42"); the Sheet keeps only a hash of it. Name + save code moves the name to a new
@@ -58,7 +62,7 @@ const PHOTO_DAYS = 365;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 // how many sends one browser gets in a window: [count, seconds]
 const RATE = {log: [10, 600], hide: [5, 600], report: [10, 600], flag: [20, 600], fame: [60, 600], hint: [30, 600], answer: [30, 3600], restore: [10, 3600],
-  ccoord: [40, 600], cphotos: [30, 600], cfind: [80, 600]};
+  ccoord: [40, 600], cphotos: [30, 600], cfind: [80, 600], scav: [30, 600]};
 
 // ---- hidden word: one row per week in the "Hidden words" tab (word, page, selector, how). ----
 // Row 2 is the week starting Monday 2026-12-21 7:41 AM Indianapolis, row 3 the next week, and so on.
@@ -86,6 +90,7 @@ function doGet(e) {
       return json(out);
     }
     if (p.tab === 'collect') return json(collectState(ss, p.device, String(p.id || '')));
+    if (p.tab === 'scav') return json(scavState(ss, p.device, String(p.id || '')));
     if (p.tab === 'fame') return json({fame: fame(ss)});
     if (p.tab === 'review') return json(review(ss, p.since));
     if (p.tab === 'photo') return json(photoFor(ss, String(p.id || '')));
@@ -116,15 +121,16 @@ function doPost(e) {
   try {
     const ss = book();
     const out = ({log: postLog, hide: postHide, report: postReport, flag: postFlag, fame: postFame, hint: postHint, answer: postAnswer, restore: postRestore,
-      ccoord: postCoord, cphotos: postPhotos, cfind: postFind})[form](ss, rec);
+      ccoord: postCoord, cphotos: postPhotos, cfind: postFind, scav: postScav})[form](ss, rec);
     // A new name hands back its save code, once. A save code from another browser hands back that
     // player's browser id, so this browser carries on with their points and hints.
     if (out.ok && rec.newSaveCode) out.saveCode = rec.newSaveCode;
     if (out.ok && rec.adoptDevice) out.adoptDevice = rec.adoptDevice;
     if (out.ok && form !== 'answer') out.me = me(ss, rec.device, readCaches(ss));
     if (out.ok && /^c(coord|photos|find)$/.test(form)) out.collect = collectState(ss, rec.device, String(rec.itemId || ''), true);
+    if (out.ok && form === 'scav') out.scav = scavState(ss, rec.device, String(rec.itemId || ''));
     // Once a day, the first send of the day also clears out proof photos older than a year.
-    try { if (form === 'log' || form === 'cfind' || form === 'report' || form === 'flag') dailyCleanup(ss); } catch (e) {}
+    try { if (form === 'log' || form === 'cfind' || form === 'scav' || form === 'report' || form === 'flag') dailyCleanup(ss); } catch (e) {}
     return json(out);
   } catch (err) {
     if (err && err.player) return json({ok: false, error: err.message});
@@ -262,7 +268,7 @@ function postFame(ss, rec) {
   if (!log) fail('That log isn\'t there any more.');
   if (!driveId(log.proofPhoto)) fail('That log has no photo to keep.');
   // The hall of fame is public, and Completionist photos have to be earned.
-  if (!readCaches(ss).some(c => c.id === log.cacheId)) fail('Completionist photos can\'t go in the hall of fame.');
+  if (!readCaches(ss).some(c => c.id === log.cacheId)) fail('Only photos of caches can go in the hall of fame.');
   const v = rec.on ? Utilities.formatDate(new Date(), 'America/Indiana/Indianapolis', 'yyyy-MM') : '';
   setCell(t.sh, log._row, 'fame', v);
   return {ok: true, fame: v};
@@ -284,6 +290,8 @@ function review(ss, since) {
   const byId = {}; table(ss, 'Caches').rows.forEach(c => byId[c.id] = c);
   // Completionist finds have no hider's photo: compare the proof with the name and the description instead.
   readItems(ss).forEach(c => byId[c.id] = {name: c.name, logCondition: 'Completionist game (no hider photo). The photo should show: ' + c.name + '. ' + c.description});
+  // Scavenger Hunt: any example counts, so there's no photo to compare with either.
+  readHunts(ss).forEach(h => h.items.forEach(i => byId[scavRef(h, i)] = {name: i.name, logCondition: 'Scavenger Hunt (no hider photo, any example counts). The photo should show: ' + i.name + '. ' + i.counts + ' The player\'s character should be in the shot.'}));
   const logs = table(ss, 'Logs').rows.filter(r => String(r.submittedAt) > t).map(r => ({id: logId(r), t: r.submittedAt, cacheId: r.cacheId,
     cacheName: (byId[r.cacheId] || {}).name || '', cachePhoto: (byId[r.cacheId] || {}).photo || '', logCondition: (byId[r.cacheId] || {}).logCondition || '',
     type: r.logType, player: r.player, text: r.text, photo: driveId(r.proofPhoto), approved: r.approved || ''}));
@@ -456,6 +464,79 @@ function postFind(ss, rec) {
   return out;
 }
 
+// ---- the Scavenger Hunt ----
+// Everyday things to photograph, no set spot. One row per thing in the Scavenger tab:
+//   start, title, line, id, name, level, counts, art
+// Rows with the same start date are one hunt. It opens at midnight (Indianapolis) on that day and runs until the
+// next hunt's start; with no later hunt in the tab, it stays open. Later hunts are never sent to the site early.
+// A find is a Logs row with cacheId "SH-<start>-<id>". Don't delete old hunts: the leaderboards read them.
+const scavRef = (h, i) => 'SH-' + h.start + '-' + i.id;
+function readHunts(ss) {
+  if (!ss.getSheetByName('Scavenger')) return [];
+  const by = {};
+  for (const r of table(ss, 'Scavenger').rows) {
+    const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(r.start), two = n => String(n).padStart(2, '0');
+    const start = us ? us[3] + '-' + two(us[1]) + '-' + two(us[2]) : r.start;
+    if (!/^\d{4}-\d\d-\d\d$/.test(start) || !r.id || !r.name || !SCAV_PTS[r.level]) continue;
+    const h = by[start] = by[start] || {start, title: '', line: '', items: []};
+    h.title = h.title || r.title || ''; h.line = h.line || r.line || '';
+    h.items.push({id: r.id, name: r.name, level: r.level, counts: r.counts || '', art: r.art || ''});
+  }
+  return Object.keys(by).sort().map(k => by[k]);
+}
+function huntNow(ss) {
+  const today = Utilities.formatDate(new Date(), ZONE, 'yyyy-MM-dd'), all = readHunts(ss), i = all.filter(h => h.start <= today).length - 1;
+  return i < 0 ? null : Object.assign({end: i + 1 < all.length ? all[i + 1].start : ''}, all[i]);
+}
+// Finds of one thing that still stand, oldest first.
+const scavLogs = (logs, ref) => logs.filter(r => r.cacheId === ref && r.logType === 'Found it' && !voided(r));
+// Reviewers don't use up the double-point places.
+const scavTaken = (logs, staff) => logs.filter(r => !staff.includes(lower(r.player))).length;
+
+function scavState(ss, device, id) {
+  const h = huntNow(ss);
+  if (!h) return {ok: true, hunt: null, mine: {}};
+  const logs = table(ss, 'Logs').rows, staff = staffNames(ss), dev = okDevice(device), out = {ok: true, mine: {}};
+  const paid = dev ? table(ss, 'Points').rows.filter(r => r.device === device) : [];
+  const got = (kind, ref) => paid.filter(r => r.kind === kind && r.ref === ref).reduce((a, r) => a + Number(r.pts), 0);
+  out.hunt = {start: h.start, end: h.end, title: h.title, line: h.line, first: SCAV_FIRST, items: h.items.map(i => {
+    const l = scavLogs(logs, scavRef(h, i)), n = scavTaken(l, staff), own = dev && l.find(r => r.device === device);
+    if (own) out.mine[i.id] = {pts: got('scav', scavRef(h, i)), photo: driveId(own.proofPhoto)};
+    return Object.assign({finders: l.length, left: Math.max(0, SCAV_FIRST - n), base: SCAV_PTS[i.level], pays: SCAV_PTS[i.level] * (n < SCAV_FIRST ? 2 : 1)}, i);
+  })};
+  out.bonus = got('scavall', 'SH-' + h.start);
+  // Other players' photos open once you've posted your own, so nobody sends in someone else's.
+  const it = out.mine[id] && h.items.find(i => i.id === id);
+  if (it) {
+    const flags = table(ss, 'Reports').rows.filter(r => r.logId && r.device === device).map(r => r.logId);
+    out.finds = {id, list: scavLogs(logs, scavRef(h, it)).filter(r => r.device !== device && driveId(r.proofPhoto)).reverse().slice(0, 24)
+      .map(r => ({player: r.player, pic: driveId(r.proofPhoto), logId: logId(r), flagged: flags.includes(logId(r))}))};
+  }
+  return out;
+}
+
+function postScav(ss, rec) {
+  const h = huntNow(ss), it = h && h.start === rec.hunt && h.items.find(i => i.id === rec.itemId);
+  if (!it) fail('That hunt is over. Refresh the page for the new list.');
+  const player = name(rec.player);
+  claim(ss, rec, player);
+  if (!rec.proofPhoto) fail('Pick your photo first.');
+  const ref = scavRef(h, it), t = table(ss, 'Logs'), me = r => r.device === rec.device || lower(r.player) === lower(player);
+  const before = scavLogs(t.rows, ref);
+  if (before.some(me)) fail('You already found this one.');
+  const photo = savePhoto(checkPhoto(rec.proofPhoto), player + ' - ' + ref), pts = table(ss, 'Points'), out = {ok: true, earned: {}};
+  const row = {submittedAt: new Date().toISOString(), cacheId: ref, logType: 'Found it', player, hiddenWord: '', text: '', proofPhoto: photo, firstToFind: false, device: rec.device};
+  append(t.sh, row); t.rows.push(row);
+  // A photo a reviewer turned down can be sent again, but it pays once.
+  const pay = (kind, key, n, note) => { if (pts.rows.some(r => r.kind === kind && r.ref === key && me(r))) return 0; addPoints(pts, {player, device: rec.device, kind, ref: key, pts: n, note}); return n; };
+  const twice = scavTaken(before, staffNames(ss)) < SCAV_FIRST;
+  out.earned.find = pay('scav', ref, SCAV_PTS[it.level] * (twice ? 2 : 1), 'Scavenger Hunt: ' + it.name + (twice ? ' (double)' : ''));
+  out.earned.twice = twice;
+  if (h.items.every(i => scavLogs(t.rows, scavRef(h, i)).some(me))) out.earned.all = pay('scavall', 'SH-' + h.start, SCAV_ALL, 'Scavenger Hunt: the whole list');
+  claimPoints(ss, rec.device, player);
+  return out;
+}
+
 // ---- what a browser has earned ----
 
 function me(ss, device, caches) {
@@ -566,17 +647,20 @@ function ensureTab(ss, tabName, head) {
 //   fresh               players in their first FRESH_DAYS days
 // Everyone in the Staff tab sits the boards out: they know the spots. They keep their points to spend, and a
 // first to find they already took stays taken.
-// Each board comes three ways: every game, Photohunts and the other caches ('hunt'), and Completionist ('collect').
+// Each board comes four ways: every game, Photohunts and the other caches ('hunt'), Completionist ('collect')
+// and the Scavenger Hunt ('scav').
 const BOARD_START = ''; // launch day, like '2027-02-01': earlier points stop counting on every board. '' counts everything.
 const HOT_FINDS = 10, HOT_DAYS = 30, FRESH_DAYS = 30, BOARD_TOP = 25, DAY = 864e5;
 const ZONE = 'America/Indiana/Indianapolis';
 
-// Every earning as {p: player key, t: time, v: points, g: 'hunt' | 'collect' | 'bonus', find: a photo find}, oldest first.
+// Every earning as {p: player key, t: time, v: points, g: 'hunt' | 'collect' | 'scav' | 'bonus', find: a photo find}, oldest first.
 function earnings(ss) {
   const caches = readCaches(ss), byId = {}, items = {}, seen = {}, names = {}, ftf = {}, out = [], words = readWords(ss), staff = staffNames(ss);
   caches.forEach(c => byId[c.id] = c);
   readItems(ss).forEach(c => items[c.id] = c);
   const add = (player, t, v, g, find) => { const p = lower(player); if (!p || isNaN(t) || staff.includes(p)) return; names[p] = names[p] || player; out.push({p, t, v, g, find: !!find}); };
+  const scav = {}, taken = {}, done = {};
+  readHunts(ss).forEach(h => h.items.forEach(i => scav[scavRef(h, i)] = {h, v: SCAV_PTS[i.level]}));
   const logs = table(ss, 'Logs').rows.filter(r => !voided(r)).sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));
   for (const r of logs) {
     const p = lower(r.player), k = p + '|' + r.cacheId, t = Date.parse(r.submittedAt), c = byId[r.cacheId], it = items[r.cacheId];
@@ -584,6 +668,11 @@ function earnings(ss) {
       seen[k] = 1;
       add(r.player, t, findValue(c || it), c ? 'hunt' : 'collect', true);
       if (c && !ftf[c.id]) { ftf[c.id] = 1; add(r.player, t, FTF_POINTS, 'hunt'); }
+    } else if (!seen[k] && r.logType === 'Found it' && scav[r.cacheId] && p && !staff.includes(p)) {
+      seen[k] = 1;
+      const s = scav[r.cacheId], n = taken[r.cacheId] = (taken[r.cacheId] || 0) + 1, d = p + '|' + s.h.start;
+      add(r.player, t, s.v * (n <= SCAV_FIRST ? 2 : 1), 'scav', true);
+      if ((done[d] = (done[d] || 0) + 1) === s.h.items.length) add(r.player, t, SCAV_ALL, 'scav');
     } else if (!seen[k] && r.logType === WORD_LOG && it) { seen[k] = 1; add(r.player, t, WORD_FIND, 'collect'); }
     const w = words.length && r.hiddenWord ? weekWordAt(words, t) : null;
     if (w && String(r.hiddenWord).toUpperCase() === w.word && !seen[p + '|w|' + w.week]) { seen[p + '|w|' + w.week] = 1; add(r.player, t, WORD_POINTS, 'bonus'); }
@@ -644,7 +733,7 @@ function leaderboard(ss, player, now) {
     all: () => true, hot: x => x.find && x.t > now - HOT_DAYS * DAY, fresh: x => first[x.p] > now - FRESH_DAYS * DAY
   };
   const out = {ok: true, hotFinds: HOT_FINDS, hotDays: HOT_DAYS, freshDays: FRESH_DAYS, sitsOut: !!you && staffNames(ss).includes(you), boards: {}, last: {}};
-  for (const g of ['any', 'hunt', 'collect']) {
+  for (const g of ['any', 'hunt', 'collect', 'scav']) {
     const mine = g === 'any' ? all : all.filter(x => x.g === g);
     out.boards[g] = {}; out.last[g] = {};
     for (const k in cuts) out.boards[g][k] = board(rank(mine.filter(cuts[k]), k === 'hot' ? HOT_FINDS : 0));

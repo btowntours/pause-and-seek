@@ -21,7 +21,9 @@
     // A find with a photo pays the same as a cache (findBase + findPerStar).
     coords: [{label: 'Within a mile', cost: 5}, {label: 'Within a quarter mile', cost: 10},
              {label: 'Inside one 330 ft square', cost: 20}, {label: 'Inside 33 ft', cost: 40}],
-    photos: 15, wordFind: 1
+    photos: 15, wordFind: 1,
+    // Scavenger Hunt: points by level; the first `first` finders of each thing get double; the whole list pays `all` more.
+    scav: {levels: {'Gimme': 5, 'Look around': 10, 'Tricky': 20, 'Good luck': 50}, first: 100, all: 50}
   };
   const KEY = 'ps-points-v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {ledger: []}; } catch { return {ledger: []}; } };

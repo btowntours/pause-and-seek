@@ -11,7 +11,7 @@
     fresh: ['New players', 'Only players in their first 30 days.']
   };
   let game = 'any', pick = '', d = null;
-  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (['any', 'hunt', 'collect'].includes(s.game)) game = s.game; if (BOARDS[s.pick]) pick = s.pick; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (['any', 'hunt', 'collect', 'scav'].includes(s.game)) game = s.game; if (BOARDS[s.pick]) pick = s.pick; } catch (e) {}
   if (BOARDS[location.hash.slice(1)]) pick = location.hash.slice(1);
 
   // Your best place: the lowest rank, and the busier board if two are equal.
@@ -37,7 +37,7 @@
     const y = b.you, isMe = r => y && r.player === y.player, below = y && !b.top.some(isMe);
     $('rows').innerHTML = b.top.length ? `<table class="lb"><tbody>${b.top.map(r => line(r, isMe(r))).join('')}${below ? `<tr class="gap"><td colspan="3">⋯</td></tr>${line(y, true)}` : ''}</tbody></table>
       ${y && y.behind ? `<p class="note">You're ${fmt(y.behind)} point${y.behind === 1 ? '' : 's'} behind the next player up.</p>` : ''}`
-      : `<div class="empty"><b>#1 is up for grabs</b><p>Nobody's on this board yet. One find puts your name at the top.</p><a class="btn" href="${game === 'collect' ? 'completionist.html' : 'index.html?f=easy'}">${game === 'collect' ? 'Pick a car to find' : 'Start with an easy one'}</a></div>`;
+      : `<div class="empty"><b>#1 is up for grabs</b><p>Nobody's on this board yet. One find puts your name at the top.</p><a class="btn" href="${{collect: 'completionist.html', scav: 'scavenger.html'}[game] || 'index.html?f=easy'}">${{collect: 'Pick a car to find', scav: 'See the list'}[game] || 'Start with an easy one'}</a></div>`;
     const last = (d.last[game] || {})[pick];
     $('lastbox').hidden = !(last && last.length);
     if (last) {

@@ -11,6 +11,7 @@ A small Apps Script inside the Sheet (`apps-script/Code.gs` in this repository) 
 |---|---|---|
 | Caches | One row per cache. Same columns as `data/caches.csv`. The site shows these. | You (the reviewer) |
 | Collectibles | The Completionist game: one row per collectible (`id`, `set`, `name`, `series`, `status`, `difficulty`, `terrain`, `description`, `x`, `y`, `salt`, `source`). Only rows with status `published` show | You |
+| Scavenger | The Scavenger Hunt: one row per thing (`start`, `title`, `line`, `id`, `name`, `level`, `counts`, `art`). See below | You |
 | Logs | Every log: cache, log type, player, hidden word, text, proof photo link, first to find | Log form |
 | Hides | New hides waiting for review, with links to the spot photo and pause map | Hide form |
 | Points | Every point a player earns or spends: hints, finds, hides, hidden word, first to find | The site |
@@ -42,9 +43,23 @@ Keep the row-1 column names as they are. The script adds a new column by itself 
 - To add a set: add its rows, copy their public words to `data/completionist.json`, then set `live`, `line` and `yours` for its key in `js/pages/collect-sets.js`. The page shows one set at a time; `?set=KEY` opens a set and `?id=ID` opens one collectible.
 - The daily photo check gets the name and description to compare with, since there's no hider's photo. `?tab=review` has no login, so someone who reads this code could find photo links there without paying. Coordinates can't be reached that way.
 
+## The Scavenger Hunt
+
+`scavenger.html` reads the **Scavenger** tab through `?tab=scav`. Rows with the same `start` date are one hunt.
+
+- **Timing:** a hunt opens at midnight Indianapolis time on its `start` date (`2027-01-11`) and runs until the next hunt's start. If there's no later hunt in the tab, the last one stays open, so nothing breaks when the lists run out. Later hunts never leave the Sheet early.
+- `title` and `line` are the page's heading and the sentence under it. They only need to be on a hunt's first row.
+- `id`: a short word, used once per hunt. Don't change it, or delete a finished hunt's rows: logs and leaderboards look them up.
+- `level`: `Gimme` (5), `Look around` (10), `Tricky` (20) or `Good luck` (50), exactly like that. A row with anything else is skipped.
+- `counts`: the sentence that says what counts.
+- `art`: the name of a drawing in `js/pages/scav-art.js`, or an emoji.
+- **Finds** (`form: scav`): one photo per player and thing. The first 100 finders get double; reviewers don't use up those places. Everything on the list pays 50 more. In Points these are the kinds `scav` and `scavall`. In Logs they have `cacheId` `SH-<start>-<id>`.
+- **Turning a photo down:** `no` in the Logs column `approved`, as always. The player can send another, but it pays only once.
+- Other players' photos go only to a browser that has found the same thing. `?tab=review` has the same gap as in the Completionist game.
+
 ## The leaderboards
 
-`leaderboard.html` reads `?tab=leaderboard&player=NAME`. The script works everything out from Logs, Caches, Collectibles and Hidden words each time, so there is nothing to reset and no tab to look after.
+`leaderboard.html` reads `?tab=leaderboard&player=NAME`. The script works everything out from Logs, Caches, Collectibles, Scavenger and Hidden words each time, so there is nothing to reset and no tab to look after.
 
 - Boards count points **earned**, not the balance, so buying hints never moves anyone down.
 - `week`, `month` and `year` start fresh on Monday, the 1st and January 1, Indianapolis time. `all` is everything. `hot` is each player's best 10 photo finds of the last 30 days. `fresh` is players within 30 days of their first points.

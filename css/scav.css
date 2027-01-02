@@ -1,0 +1,39 @@
+/* Scavenger Hunt (scavenger.html) */
+.scav{--l1:#25794c;--l2:#1b7390;--l3:#a65515;--l4:#a8264b;--hit:#c9382a}
+.scav [hidden]{display:none!important}
+.scav .wrap{max-width:1240px}
+.scav .board{background:var(--top);color:#fff}
+.shead{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;margin-bottom:22px}
+.shead>div:first-child{flex:1 1 400px}.shead p{color:#d3e6e5;margin:8px 0 0;max-width:62ch;font-size:17px}
+.stat{display:flex;gap:26px;font-size:15px;color:#c3dad9}.stat b{display:block;font:700 42px/1.05 "Barlow Condensed",sans-serif;color:#fff;white-space:nowrap}
+.note2{background:var(--sand);color:#4f3a0c;border-radius:10px;padding:10px 14px;margin:0 0 16px;font-weight:600}
+.scav .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.scav .tiles>p{grid-column:1/-1}
+.tl{border:0;background:var(--panel);color:var(--ink);padding:8px 8px 12px;border-radius:8px;text-align:left;display:flex;flex-direction:column;cursor:pointer;transition:transform .18s}
+.tl:hover{transform:translateY(-4px)}
+.pic{display:block;aspect-ratio:4/3;border-radius:4px;overflow:hidden;position:relative;background:var(--line)}
+.pic>svg,.pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.tl .n{font:700 23px/1.05 "Barlow Condensed",sans-serif;margin:11px 4px 8px;text-wrap:balance}
+.tl .ft{margin:auto 4px 0;display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:space-between;align-items:center;font-size:15px}
+.stamp{position:absolute;right:8px;bottom:8px;background:var(--hit);color:#fff;font:700 18px/1 "Barlow Condensed",sans-serif;padding:7px 11px;border-radius:6px;transform:rotate(-5deg)}
+.lv{display:inline-block;color:#fff;border-radius:5px;padding:2px 9px;font-weight:700;font-size:14px}
+.l1{background:var(--l1)}.l2{background:var(--l2)}.l3{background:var(--l3)}.l4{background:var(--l4)}
+.pay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 26px}
+.pay div{color:#fff;border-radius:10px;padding:14px 18px}.pay span{display:block;font:700 46px/1.05 "Barlow Condensed",sans-serif}.pay b{font-size:19px;display:block}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px}.how p{margin:5px 0 0;color:var(--soft)}
+#sd{border:0;border-radius:14px;padding:0;width:min(900px,calc(100% - 20px));max-height:calc(100% - 20px);background:var(--panel);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+#sd::backdrop{background:rgba(3,18,22,.75)}
+.dl{display:grid;grid-template-columns:1fr 1.05fr}
+.dl>.pic{border-radius:0;aspect-ratio:auto;min-height:340px}.dl>.pic .stamp{font-size:26px;right:14px;bottom:14px}
+.db{padding:20px 22px 22px;display:grid;gap:12px;align-content:start;justify-items:start}.db>*{width:100%}.db>.lv{width:auto}.db p{margin:0}.db h2{padding-right:30px}
+.db .drop{min-height:140px;margin:0;font-weight:400}.db .savecard{margin:0}
+.meter{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin:6px 0 4px}.meter i{display:block;height:100%;background:var(--accent)}
+.scav .btn:not(.ghost){background:var(--hit)}
+.shut{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:var(--panel);font-size:28px;line-height:1;z-index:2;cursor:pointer}
+.others{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.others button{padding:0;border:0;background:none;cursor:zoom-in;font-size:13px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft)}
+.others img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:6px;background:var(--line)}
+.scav #lightbox figure{margin:0;color:#fff;text-align:center;max-width:100%}.scav #lightbox figure img{max-height:80vh;margin-bottom:10px}
+@media(max-width:1000px){.scav .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.pay,.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.scav .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tl .n{font-size:20px}.stat{gap:20px}.stat b{font-size:34px}.how,.dl{grid-template-columns:minmax(0,1fr)}.pay{gap:8px}.pay div{padding:12px 14px}.dl>.pic{min-height:0;aspect-ratio:16/9}}
+@media(prefers-reduced-motion:reduce){.tl{transition:none}}

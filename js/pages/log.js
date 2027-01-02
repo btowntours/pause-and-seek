@@ -34,6 +34,14 @@
     } catch {}
   }
 
+  // A shared screenshot can go on to the Scavenger Hunt: park it again, and that page picks it up.
+  $('toscav').addEventListener('click', async e => {
+    if (!photo || !('caches' in window)) return;
+    e.preventDefault();
+    try { await (await caches.open('ps-shared-photo')).put('shared', new Response(photo, {headers: {'Content-Type': photo.type || 'image/jpeg'}})); } catch {}
+    location.href = 'scavenger.html?shared=1';
+  });
+
   // iPhone (and anywhere): paste a copied screenshot. The Apple Shortcut copies it and opens this page with ?paste=1.
   $('pastebtn').addEventListener('click', async () => {
     try {
