@@ -233,6 +233,54 @@
   "published": "2027-01-01"
  },
  {
+  "id": "PS-19",
+  "name": "Rooftop Break Spot",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2.5,
+  "terrain": 2.5,
+  "photo": "assets/img/c19.jpg",
+  "logCondition": "On the roof with your phone out, the yellow box and the teal crate in view.",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
+  "id": "PS-20",
+  "name": "Ivy Church",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2.0,
+  "terrain": 1.0,
+  "photo": "assets/img/c20.jpg",
+  "logCondition": "Your character in front of the church, holding their phone, with the ivy and the big wooden door in view.",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
+  "id": "PS-21",
+  "name": "Danger Sign Rocks",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2.0,
+  "terrain": 1.5,
+  "photo": "assets/img/c21.jpg",
+  "logCondition": "On the rocks with your phone out, the Danger sign in view.",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
+  "id": "PS-22",
+  "name": "Purple Court",
+  "type": "Photohunt",
+  "status": "published",
+  "difficulty": 2.0,
+  "terrain": 1.5,
+  "photo": "assets/img/c22.jpg",
+  "logCondition": "Your character on the purple court, holding their phone, with the net in view.",
+  "hider": "Maestro",
+  "published": "2027-01-01"
+ },
+ {
   "id": "PS-M1",
   "name": "The Summit Cipher",
   "type": "Mystery",
